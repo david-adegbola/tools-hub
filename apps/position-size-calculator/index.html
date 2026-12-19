@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
+  <title>Position Size &amp; Risk Calculator — David's Tools</title>
+  <meta name="description" content="Calculate exact position size, units, dollar risk, and minimum required leverage from your account balance, risk percentage, entry, and stop-loss." />
+  <link rel="stylesheet" href="../../shared/tokens.css" />
+  <link rel="stylesheet" href="../../shared/tool.css" />
+</head>
+<body>
+  <a class="skip-link visually-hidden" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="../../">
+        <span class="brand-mark" aria-hidden="true">DT</span>
+        <span>David's Tools</span>
+      </a>
+      <nav class="topbar-nav" aria-label="Breadcrumb">
+        <a href="../../">← All tools</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container tool-main">
+    <header class="tool-header">
+      <div>
+        <p class="eyebrow">Trading · Risk management</p>
+        <div class="title-row">
+          <h1>Position Size &amp; Risk Calculator</h1>
+          <span class="save-badge"><span class="save-dot" aria-hidden="true"></span>Saved on this device</span>
+        </div>
+        <p class="tool-lead">
+          Size every trade to a fixed percentage of your account so one stopped-out position never blows up your balance.
+        </p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn-ghost" id="resetBtn">Reset</button>
+      </div>
+    </header>
+
+    <div class="tool-layout">
+      <section class="panel" aria-label="Risk parameters">
+        <h2 class="panel-title">Account &amp; stop parameters</h2>
+
+        <span class="field-label">Direction</span>
+        <div class="seg-toggle">
+          <label class="seg-choice seg-long">
+            <input type="radio" name="side" value="long" checked />
+            <span>Long</span>
+          </label>
+          <label class="seg-choice seg-short">
+            <input type="radio" name="side" value="short" />
+            <span>Short</span>
+          </label>
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label class="field-label" for="accountBalance">Account balance ($)</label>
+            <span class="field-hint">Total trading equity</span>
+            <input type="number" id="accountBalance" min="1" step="100" value="5000" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="riskPct">Max risk per trade (%)</label>
+            <span class="field-hint">Typical range: 0.5%–2%</span>
+            <input type="number" id="riskPct" min="0.1" max="100" step="0.1" value="1" />
+          </div>
+        </div>
+
+        <div class="chip-row" role="group" aria-label="Risk presets">
+          <button type="button" class="chip" data-risk="0.5">0.5%</button>
+          <button type="button" class="chip" data-risk="1">1%</button>
+          <button type="button" class="chip" data-risk="2">2%</button>
+          <button type="button" class="chip" data-risk="3">3%</button>
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label class="field-label" for="entryPrice">Entry price ($)</label>
+            <input type="number" id="entryPrice" min="0.000001" step="any" value="64000" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="stopLoss">Stop-loss price ($)</label>
+            <input type="number" id="stopLoss" min="0" step="any" value="62720" />
+          </div>
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label class="field-label" for="takeProfit">Take-profit price ($, optional)</label>
+            <input type="number" id="takeProfit" min="0" step="any" value="67840" placeholder="Optional" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="feePct">Fee per side (%)</label>
+            <input type="number" id="feePct" min="0" max="10" step="0.01" value="0.05" />
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Position size results" aria-live="polite">
+        <div class="warning-banner" id="warningBanner" hidden></div>
+
+        <div class="hero-result" id="heroCard">
+          <p class="hero-label">Recommended position size</p>
+          <p class="hero-value num" id="posSizeVal">$0.00</p>
+          <div class="hero-sub-row">
+            <span class="num" id="unitsLine">0 units · Risking $0.00</span>
+            <button type="button" class="btn-copy" id="copyBtn">Copy summary</button>
+          </div>
+        </div>
+
+        <dl class="metrics-grid">
+          <div class="metric-item">
+            <dt>Max dollar risk</dt>
+            <dd class="num" id="riskAmtVal">$0.00</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Stop distance</dt>
+            <dd class="num" id="stopDistVal">0.00%</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Units / quantity</dt>
+            <dd class="num" id="unitsVal">0</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Min. required leverage</dt>
+            <dd class="num" id="minLevVal">1.0×</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Target profit (if TP hit)</dt>
+            <dd class="num" id="targetProfitVal">—</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Risk / Reward ratio</dt>
+            <dd class="num" id="rrVal">—</dd>
+          </div>
+        </dl>
+
+        <p class="disclaimer">
+          Position size accounts for round-trip fees at your stop-loss price. Actual fills may vary with slippage.
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><a href="../../">David's Tools</a> · Position Size &amp; Risk Calculator</span>
+      <span>Runs locally in your browser</span>
+    </div>
+  </footer>
+
+  <script type="module">
+    const STORAGE_KEY = 'tools_position_size_v1';
+
+    export function computePositionSize({
+      side,
+      accountBalance,
+      riskPct,
+      entryPrice,
+      stopLoss,
+      takeProfit = null,
+      feePct = 0,
+    }) {
+      const balance = Math.max(0, Number(accountBalance) || 0);
+      const rPct = Math.max(0, Number(riskPct) || 0);
+      const entry = Number(entryPrice) || 0;
+      const stop = Number(stopLoss);
+      const feeRate = Math.max(0, Number(feePct) || 0) / 100;
+
+      if (balance <= 0 || rPct <= 0 || entry <= 0 || !Number.isFinite(stop) || stop < 0) {
+        return { error: 'Enter valid positive values for balance, risk %, entry, and stop-loss.' };
+      }
+
+      const validDir = side === 'long' ? stop < entry : stop > entry;
+      if (!validDir) {
+        return {
+          error:
+            side === 'long'
+              ? 'For a Long trade, stop-loss must be below entry price.'
+              : 'For a Short trade, stop-loss must be above entry price.',
+        };
+      }
+
+      const riskAmount = balance * (rPct / 100);
+      const stopDistance = Math.abs(entry - stop);
+      const stopDistancePct = (stopDistance / entry) * 100;
+
+      // Loss per unit at stop including entry + stop fees
+      const lossPerUnit = stopDistance + feeRate * (entry + stop);
+      const units = riskAmount / lossPerUnit;
+      const positionSize = units * entry;
+      const minLeverage = positionSize / balance;
+
+      let targetProfit = null;
+      let rrRatio = null;
+      if (takeProfit !== null && Number.isFinite(takeProfit) && takeProfit >= 0) {
+        const profitDiff = side === 'long' ? takeProfit - entry : entry - takeProfit;
+        const tpFees = units * feeRate * (entry + takeProfit);
+        targetProfit = units * profitDiff - tpFees;
+        rrRatio = riskAmount > 0 ? targetProfit / riskAmount : null;
+      }
+
+      return {
+        error: null,
+        side,
+        riskAmount,
+        stopDistancePct,
+        units,
+        positionSize,
+        minLeverage,
+        targetProfit,
+        rrRatio,
+      };
+    }
+
+    const els = {
+      sides: [...document.querySelectorAll('input[name="side"]')],
+      accountBalance: document.getElementById('accountBalance'),
+      riskPct: document.getElementById('riskPct'),
+      entryPrice: document.getElementById('entryPrice'),
+      stopLoss: document.getElementById('stopLoss'),
+      takeProfit: document.getElementById('takeProfit'),
+      feePct: document.getElementById('feePct'),
+      chips: [...document.querySelectorAll('.chip[data-risk]')],
+      resetBtn: document.getElementById('resetBtn'),
+      copyBtn: document.getElementById('copyBtn'),
+      warningBanner: document.getElementById('warningBanner'),
+      heroCard: document.getElementById('heroCard'),
+      posSizeVal: document.getElementById('posSizeVal'),
+      unitsLine: document.getElementById('unitsLine'),
+      riskAmtVal: document.getElementById('riskAmtVal'),
+      stopDistVal: document.getElementById('stopDistVal'),
+      unitsVal: document.getElementById('unitsVal'),
+      minLevVal: document.getElementById('minLevVal'),
+      targetProfitVal: document.getElementById('targetProfitVal'),
+      rrVal: document.getElementById('rrVal'),
+    };
+
+    const getSide = () => els.sides.find((r) => r.checked)?.value || 'long';
+    const fmtUsd = (n, signed = false) => {
+      const s = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (n < 0) return `-$${s}`;
+      return signed && n > 0 ? `+$${s}` : `$${s}`;
+    };
+    const fmtUnits = (n) =>
+      n >= 100
+        ? n.toLocaleString('en-US', { maximumFractionDigits: 2 })
+        : n.toLocaleString('en-US', { maximumFractionDigits: 6 });
+
+    let last = null;
+
+    function save() {
+      try {
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            side: getSide(),
+            accountBalance: els.accountBalance.value,
+            riskPct: els.riskPct.value,
+            entryPrice: els.entryPrice.value,
+            stopLoss: els.stopLoss.value,
+            takeProfit: els.takeProfit.value,
+            feePct: els.feePct.value,
+          })
+        );
+      } catch {}
+    }
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        if (d.side) els.sides.forEach((r) => { r.checked = r.value === d.side; });
+        ['accountBalance', 'riskPct', 'entryPrice', 'stopLoss', 'takeProfit', 'feePct'].forEach((k) => {
+          if (typeof d[k] === 'string') els[k].value = d[k];
+        });
+      } catch {}
+    }
+
+    function render(persist = true) {
+      if (persist) save();
+      const curRisk = parseFloat(els.riskPct.value);
+      els.chips.forEach((c) => c.setAttribute('aria-pressed', String(parseFloat(c.dataset.risk) === curRisk)));
+
+      const tp = els.takeProfit.value.trim() === '' ? null : parseFloat(els.takeProfit.value);
+      const res = computePositionSize({
+        side: getSide(),
+        accountBalance: parseFloat(els.accountBalance.value),
+        riskPct: curRisk,
+        entryPrice: parseFloat(els.entryPrice.value),
+        stopLoss: parseFloat(els.stopLoss.value),
+        takeProfit: tp,
+        feePct: parseFloat(els.feePct.value),
+      });
+      last = res;
+
+      if (res.error) {
+        els.warningBanner.hidden = false;
+        els.warningBanner.textContent = res.error;
+        els.heroCard.className = 'hero-result is-warn';
+        els.posSizeVal.textContent = '—';
+        els.unitsLine.textContent = 'Check inputs';
+        return;
+      }
+
+      els.warningBanner.hidden = true;
+      els.heroCard.className = 'hero-result';
+      els.posSizeVal.textContent = fmtUsd(res.positionSize);
+      els.unitsLine.textContent = `${fmtUnits(res.units)} units · Risking ${fmtUsd(res.riskAmount)}`;
+      els.riskAmtVal.textContent = fmtUsd(res.riskAmount);
+      els.stopDistVal.textContent = `${res.stopDistancePct.toFixed(2)}%`;
+      els.unitsVal.textContent = fmtUnits(res.units);
+      els.minLevVal.textContent = res.minLeverage <= 1 ? '1.0× (spot)' : `${res.minLeverage.toFixed(2)}×`;
+      els.targetProfitVal.textContent = res.targetProfit !== null ? fmtUsd(res.targetProfit, true) : 'Add TP';
+      els.rrVal.textContent = res.rrRatio !== null ? `1 : ${res.rrRatio.toFixed(2)}` : 'Add TP';
+    }
+
+    els.sides.forEach((r) => r.addEventListener('change', () => render(true)));
+    ['accountBalance', 'riskPct', 'entryPrice', 'stopLoss', 'takeProfit', 'feePct'].forEach((k) => {
+      els[k].addEventListener('input', () => render(true));
+    });
+    els.chips.forEach((c) => {
+      c.addEventListener('click', () => {
+        els.riskPct.value = c.dataset.risk;
+        render(true);
+      });
+    });
+
+    els.resetBtn.addEventListener('click', () => {
+      els.sides[0].checked = true;
+      els.accountBalance.value = '5000';
+      els.riskPct.value = '1';
+      els.entryPrice.value = '64000';
+      els.stopLoss.value = '62720';
+      els.takeProfit.value = '67840';
+      els.feePct.value = '0.05';
+      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      render(false);
+    });
+
+    els.copyBtn.addEventListener('click', async () => {
+      if (!last || last.error) return;
+      const text = [
+        `Position Size (${last.side.toUpperCase()}): ${fmtUsd(last.positionSize)} (${fmtUnits(last.units)} units)`,
+        `Max risk: ${fmtUsd(last.riskAmount)} (${els.riskPct.value}%) | Stop distance: ${last.stopDistancePct.toFixed(2)}% | Min leverage: ${last.minLeverage.toFixed(2)}x`,
+        last.rrRatio !== null ? `Target profit: ${fmtUsd(last.targetProfit, true)} (1 : ${last.rrRatio.toFixed(2)} R:R)` : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
+      try {
+        await navigator.clipboard.writeText(text);
+        els.copyBtn.textContent = 'Copied';
+        setTimeout(() => { els.copyBtn.textContent = 'Copy summary'; }, 1600);
+      } catch {}
+    });
+
+    load();
+    render(false);
+  </script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+{
+  "site": {
+    "title": "David's Tools",
+    "subtitle": "Fast calculators that run in your browser.",
+    "author": "David Adegbola",
+    "portfolioUrl": "https://dmadegbola.me",
+    "githubUrl": "https://github.com/david-adegbola"
+  },
+  "apps": [
+    {
+      "slug": "profit-calculator",
+      "name": "Trader's Profit Calculator",
+      "category": "Trading",
+      "summary": "Calculate leveraged and unleveraged P&L, net ROI after fees, position size, breakeven, risk-to-reward ratio, and estimated liquidation for long or short positions.",
+      "path": "./apps/profit-calculator/",
+      "tags": ["P&L", "Leverage", "Risk / Reward", "Fees"],
+      "status": "live",
+      "added": "2026-12-19"
+    },
+    {
+      "slug": "finnish-overtime-calculator",
+      "name": "Finnish Income & Overtime Calculator",
+      "category": "Finance",
+      "summary": "Log shifts with clock-in/out, unpaid breaks, and Finnish 100%, 150%, and 200% overtime tiers, with tax deductions, local storage, and JSON/CSV export.",
+      "path": "./apps/finnish-overtime-calculator/",
+      "tags": ["Overtime", "Finland", "Tax", "CSV / JSON"],
+      "status": "live",
+      "added": "2026-12-19"
+    },
+    {
+      "slug": "verokortti-tracker",
+      "name": "Verokortti Income Limit Tracker",
+      "category": "Finance",
+      "summary": "Track YTD gross earnings against your Finnish tax card annual limit before lisäprosentti applies, including TyEL and unemployment insurance.",
+      "path": "./apps/verokortti-tracker/",
+      "tags": ["Verokortti", "Finland", "Tax", "TyEL"],
+      "status": "live",
+      "added": "2026-12-19"
+    },
+    {
+      "slug": "holiday-pay-calculator",
+      "name": "Holiday Pay & Lomaraha Calculator",
+      "category": "Finance",
+      "summary": "Estimate accrued Finnish annual leave days (2 or 2.5 days/month), vuosilomapalkka, and optional 50% lomaraha bonus.",
+      "path": "./apps/holiday-pay-calculator/",
+      "tags": ["Lomaraha", "Leave", "Finland", "Salary"],
+      "status": "live",
+      "added": "2026-12-19"
+    },
+    {
+      "slug": "per-diem-calculator",
+      "name": "Per Diem & Mileage Calculator",
+      "category": "Finance",
+      "summary": "Calculate tax-free Finnish domestic daily allowances (päiväraha) and kilometer reimbursements for site travel, with editable annual rates.",
+      "path": "./apps/per-diem-calculator/",
+      "tags": ["Päiväraha", "Mileage", "Finland", "Travel"],
+      "status": "live",
+      "added": "2026-12-19"
+    },
+    {
+      "slug": "position-size-calculator",
+      "name": "Position Size & Risk Calculator",
+      "category": "Trading",
+      "summary": "Size any long or short trade to a fixed account risk percentage with entry, stop-loss, fee adjustment, and minimum required leverage.",
+      "path": "./apps/position-size-calculator/",
+      "tags": ["Risk", "Position Size", "Stop-Loss", "Leverage"],
+      "status": "live",
+      "added": "2026-12-19"
+    },
+    {
+      "slug": "dca-calculator",
+      "name": "DCA / Average Entry Calculator",
+      "category": "Trading",
+      "summary": "Combine multiple buy fills to find your weighted average entry price, total units, unrealized P&L, and distance to breakeven.",
+      "path": "./apps/dca-calculator/",
+      "tags": ["DCA", "Average Entry", "P&L", "Portfolio"],
+      "status": "live",
+      "added": "2026-12-19"
+    },
+    {
+      "slug": "subnet-calculator",
+      "name": "Subnet / CIDR Calculator",
+      "category": "Utilities",
+      "summary": "Inspect any IPv4 address and CIDR prefix to get network, broadcast, usable host range, subnet and wildcard masks, and binary octets.",
+      "path": "./apps/subnet-calculator/",
+      "tags": ["IPv4", "CIDR", "Networking", "IT"],
+      "status": "live",
+      "added": "2026-12-19"
+    },
+    {
+      "slug": "unit-converter",
+      "name": "Engineering & Site Unit Converter",
+      "category": "Utilities",
+      "summary": "Live bidirectional unit conversions for power, pressure, length, mass, volume, and temperature using exact SI/NIST factors.",
+      "path": "./apps/unit-converter/",
+      "tags": ["kW / HP", "bar / PSI", "Metric", "Site"],
+      "status": "live",
+      "added": "2026-12-19"
+    }
+  ]
+}

@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
+  <title>DCA / Average Entry Calculator — David's Tools</title>
+  <meta name="description" content="Calculate weighted average entry price, total units, total invested, and unrealized P&L across multiple buy fills." />
+  <link rel="stylesheet" href="../../shared/tokens.css" />
+  <link rel="stylesheet" href="../../shared/tool.css" />
+  <style>
+    .fill-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .fill-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+      gap: 0.65rem;
+      align-items: end;
+      background: var(--surface-hover);
+      border: 1px solid var(--surface-subtle);
+      border-radius: var(--radius-sm);
+      padding: 0.7rem;
+    }
+
+    @media (max-width: 480px) {
+      .fill-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .fill-row .field {
+      margin-bottom: 0;
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link visually-hidden" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="../../">
+        <span class="brand-mark" aria-hidden="true">DT</span>
+        <span>David's Tools</span>
+      </a>
+      <nav class="topbar-nav" aria-label="Breadcrumb">
+        <a href="../../">← All tools</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container tool-main">
+    <header class="tool-header">
+      <div>
+        <p class="eyebrow">Trading · Portfolio averaging</p>
+        <div class="title-row">
+          <h1>DCA / Average Entry Calculator</h1>
+          <span class="save-badge"><span class="save-dot" aria-hidden="true"></span>Saved on this device</span>
+        </div>
+        <p class="tool-lead">
+          Combine multiple buy entries to find your true weighted average price, total units held, and unrealized P&amp;L at the current market price.
+        </p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn-ghost" id="resetBtn">Reset</button>
+      </div>
+    </header>
+
+    <div class="tool-layout">
+      <section class="panel" aria-label="Buy fills">
+        <h2 class="panel-title">Buy fills</h2>
+        <div class="fill-list" id="fillList"></div>
+        <button type="button" class="btn-ghost" id="addFillBtn" style="width:100%;margin-bottom:1.1rem;">+ Add buy fill</button>
+
+        <hr class="panel-divider" />
+        <div class="field" style="margin-bottom:0;">
+          <label class="field-label" for="marketPrice">Current market price ($, optional)</label>
+          <span class="field-hint">Enter to see unrealized P&amp;L and ROI</span>
+          <input type="number" id="marketPrice" min="0" step="any" value="66000" placeholder="Optional" />
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Average entry summary" aria-live="polite">
+        <div class="hero-result is-neutral" id="heroCard">
+          <p class="hero-label">Weighted average entry price</p>
+          <p class="hero-value num" id="avgPriceVal">$0.00</p>
+          <div class="hero-sub-row">
+            <span class="num" id="fillCountLine">0 valid fills</span>
+            <button type="button" class="btn-copy" id="copyBtn">Copy summary</button>
+          </div>
+        </div>
+
+        <dl class="metrics-grid">
+          <div class="metric-item">
+            <dt>Total invested</dt>
+            <dd class="num" id="totalCostVal">$0.00</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Total units</dt>
+            <dd class="num" id="totalUnitsVal">0</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Current value</dt>
+            <dd class="num" id="currentVal">—</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Unrealized P&amp;L</dt>
+            <dd class="num" id="pnlVal">—</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Unrealized ROI</dt>
+            <dd class="num" id="roiVal">—</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Distance to breakeven</dt>
+            <dd class="num" id="distVal">—</dd>
+          </div>
+        </dl>
+
+        <p class="disclaimer">
+          Each fill computes units as Amount ($) ÷ Entry Price. Excludes exchange trading fees.
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><a href="../../">David's Tools</a> · DCA / Average Entry Calculator</span>
+      <span>Runs locally in your browser</span>
+    </div>
+  </footer>
+
+  <script type="module">
+    const STORAGE_KEY = 'tools_dca_calc_v1';
+
+    export function computeDCA(fills, marketPrice = null) {
+      let totalCost = 0;
+      let totalUnits = 0;
+      let validCount = 0;
+
+      for (const f of fills) {
+        const price = Number(f.price);
+        const amount = Number(f.amount);
+        if (price > 0 && amount > 0) {
+          totalCost += amount;
+          totalUnits += amount / price;
+          validCount++;
+        }
+      }
+
+      const avgPrice = totalUnits > 0 ? totalCost / totalUnits : 0;
+      let currentValue = null;
+      let pnl = null;
+      let roi = null;
+      let distToBreakevenPct = null;
+
+      if (marketPrice !== null && Number.isFinite(marketPrice) && marketPrice >= 0 && totalUnits > 0) {
+        currentValue = totalUnits * marketPrice;
+        pnl = currentValue - totalCost;
+        roi = totalCost > 0 ? (pnl / totalCost) * 100 : 0;
+        distToBreakevenPct = marketPrice > 0 ? ((avgPrice - marketPrice) / marketPrice) * 100 : null;
+      }
+
+      return { validCount, totalCost, totalUnits, avgPrice, currentValue, pnl, roi, distToBreakevenPct };
+    }
+
+    const DEFAULT_FILLS = [
+      { price: '68000', amount: '500' },
+      { price: '62000', amount: '750' },
+      { price: '59000', amount: '500' },
+    ];
+
+    let fills = DEFAULT_FILLS.map((f) => ({ ...f }));
+    let last = null;
+
+    const fillList = document.getElementById('fillList');
+    const addFillBtn = document.getElementById('addFillBtn');
+    const marketPriceInput = document.getElementById('marketPrice');
+    const resetBtn = document.getElementById('resetBtn');
+    const copyBtn = document.getElementById('copyBtn');
+
+    const heroCard = document.getElementById('heroCard');
+    const avgPriceVal = document.getElementById('avgPriceVal');
+    const fillCountLine = document.getElementById('fillCountLine');
+    const totalCostVal = document.getElementById('totalCostVal');
+    const totalUnitsVal = document.getElementById('totalUnitsVal');
+    const currentVal = document.getElementById('currentVal');
+    const pnlVal = document.getElementById('pnlVal');
+    const roiVal = document.getElementById('roiVal');
+    const distVal = document.getElementById('distVal');
+
+    const fmtUsd = (n, signed = false) => {
+      const s = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (n < 0) return `-$${s}`;
+      return signed && n > 0 ? `+$${s}` : `$${s}`;
+    };
+    const fmtPrice = (n) =>
+      n >= 1000
+        ? `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+        : `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 6 })}`;
+
+    function save() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ fills, marketPrice: marketPriceInput.value }));
+      } catch {}
+    }
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        if (Array.isArray(d.fills) && d.fills.length > 0) fills = d.fills;
+        if (typeof d.marketPrice === 'string') marketPriceInput.value = d.marketPrice;
+      } catch {}
+    }
+
+    function renderFills() {
+      fillList.replaceChildren();
+      fills.forEach((f, idx) => {
+        const row = document.createElement('div');
+        row.className = 'fill-row';
+
+        const f1 = document.createElement('div');
+        f1.className = 'field';
+        const l1 = document.createElement('label');
+        l1.className = 'field-label';
+        l1.htmlFor = `fill-price-${idx}`;
+        l1.textContent = `Entry #${idx + 1} price ($)`;
+        const i1 = document.createElement('input');
+        i1.type = 'number';
+        i1.id = `fill-price-${idx}`;
+        i1.step = 'any';
+        i1.min = '0';
+        i1.value = f.price;
+        i1.addEventListener('input', () => {
+          fills[idx].price = i1.value;
+          renderResults(true);
+        });
+        f1.append(l1, i1);
+
+        const f2 = document.createElement('div');
+        f2.className = 'field';
+        const l2 = document.createElement('label');
+        l2.className = 'field-label';
+        l2.htmlFor = `fill-amt-${idx}`;
+        l2.textContent = 'Amount ($)';
+        const i2 = document.createElement('input');
+        i2.type = 'number';
+        i2.id = `fill-amt-${idx}`;
+        i2.step = 'any';
+        i2.min = '0';
+        i2.value = f.amount;
+        i2.addEventListener('input', () => {
+          fills[idx].amount = i2.value;
+          renderResults(true);
+        });
+        f2.append(l2, i2);
+
+        const rmBtn = document.createElement('button');
+        rmBtn.type = 'button';
+        rmBtn.className = 'btn-danger-ghost';
+        rmBtn.textContent = 'Remove';
+        rmBtn.disabled = fills.length <= 1;
+        rmBtn.addEventListener('click', () => {
+          fills.splice(idx, 1);
+          renderFills();
+          renderResults(true);
+        });
+
+        row.append(f1, f2, rmBtn);
+        fillList.append(row);
+      });
+    }
+
+    function renderResults(persist = true) {
+      if (persist) save();
+      const mkt = marketPriceInput.value.trim() === '' ? null : parseFloat(marketPriceInput.value);
+      const res = computeDCA(fills, mkt);
+      last = res;
+
+      avgPriceVal.textContent = res.avgPrice > 0 ? fmtPrice(res.avgPrice) : '$0.00';
+      fillCountLine.textContent = `${res.validCount} ${res.validCount === 1 ? 'fill' : 'fills'} · ${fmtUsd(res.totalCost)} total`;
+      totalCostVal.textContent = fmtUsd(res.totalCost);
+      totalUnitsVal.textContent = res.totalUnits.toLocaleString('en-US', { maximumFractionDigits: 6 });
+
+      if (res.pnl !== null) {
+        heroCard.className = `hero-result ${res.pnl > 0 ? '' : res.pnl < 0 ? 'is-loss' : 'is-neutral'}`;
+        currentVal.textContent = fmtUsd(res.currentValue);
+        pnlVal.textContent = fmtUsd(res.pnl, true);
+        roiVal.textContent = `${res.roi > 0 ? '+' : ''}${res.roi.toFixed(2)}%`;
+        distVal.textContent =
+          res.distToBreakevenPct !== null
+            ? res.distToBreakevenPct <= 0
+              ? 'In profit'
+              : `+${res.distToBreakevenPct.toFixed(2)}% needed`
+            : '—';
+      } else {
+        heroCard.className = 'hero-result is-neutral';
+        currentVal.textContent = '—';
+        pnlVal.textContent = '—';
+        roiVal.textContent = '—';
+        distVal.textContent = '—';
+      }
+    }
+
+    addFillBtn.addEventListener('click', () => {
+      fills.push({ price: '', amount: '' });
+      renderFills();
+      renderResults(true);
+    });
+
+    marketPriceInput.addEventListener('input', () => renderResults(true));
+
+    resetBtn.addEventListener('click', () => {
+      fills = DEFAULT_FILLS.map((f) => ({ ...f }));
+      marketPriceInput.value = '66000';
+      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      renderFills();
+      renderResults(false);
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!last || last.validCount === 0) return;
+      const lines = [
+        `DCA Average Entry (${last.validCount} fills): ${fmtPrice(last.avgPrice)}`,
+        `Total invested: ${fmtUsd(last.totalCost)} | Total units: ${last.totalUnits.toFixed(6)}`,
+      ];
+      if (last.pnl !== null) {
+        lines.push(`Unrealized P&L: ${fmtUsd(last.pnl, true)} (${last.roi >= 0 ? '+' : ''}${last.roi.toFixed(2)}%)`);
+      }
+      try {
+        await navigator.clipboard.writeText(lines.join('\n'));
+        copyBtn.textContent = 'Copied';
+        setTimeout(() => { copyBtn.textContent = 'Copy summary'; }, 1600);
+      } catch {}
+    });
+
+    load();
+    renderFills();
+    renderResults(false);
+  </script>
+</body>
+</html>

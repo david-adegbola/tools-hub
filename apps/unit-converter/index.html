@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
+  <title>Engineering &amp; Site Unit Converter — David's Tools</title>
+  <meta name="description" content="Instant offline unit conversions for power, pressure, length, mass, volume, and temperature." />
+  <link rel="stylesheet" href="../../shared/tokens.css" />
+  <link rel="stylesheet" href="../../shared/tool.css" />
+  <style>
+    .converter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+      gap: 0.9rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .unit-card {
+      background: var(--surface-hover);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .unit-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.5rem;
+    }
+
+    .unit-symbol {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      background: var(--surface-subtle);
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+    }
+
+    .unit-card input {
+      width: 100%;
+      padding: 0.58rem 0.7rem;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 1rem;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+    }
+
+    .unit-card input:focus-visible {
+      border-color: var(--accent);
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link visually-hidden" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="../../">
+        <span class="brand-mark" aria-hidden="true">DT</span>
+        <span>David's Tools</span>
+      </a>
+      <nav class="topbar-nav" aria-label="Breadcrumb">
+        <a href="../../">← All tools</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container tool-main">
+    <header class="tool-header">
+      <div>
+        <p class="eyebrow">Utilities · Engineering &amp; site</p>
+        <div class="title-row">
+          <h1>Engineering &amp; Site Unit Converter</h1>
+        </div>
+        <p class="tool-lead">
+          Type in any box to convert across all units in the category simultaneously — built for quick industrial, site, and lab checks.
+        </p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn-ghost" id="copyBtn">Copy table</button>
+        <button type="button" class="btn-ghost" id="resetBtn">Reset</button>
+      </div>
+    </header>
+
+    <section class="panel" aria-label="Unit converter">
+      <div class="chip-row" id="categoryTabs" role="group" aria-label="Unit categories"></div>
+      <div class="converter-grid" id="converterGrid"></div>
+      <p class="disclaimer">
+        Uses exact SI / NIST definitions (1 in = 25.4 mm, 1 lb = 0.45359237 kg, 1 bar = 100 kPa, 1 mechanical HP = 0.745699872 kW).
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><a href="../../">David's Tools</a> · Engineering &amp; Site Unit Converter</span>
+      <span>Runs locally in your browser</span>
+    </div>
+  </footer>
+
+  <script type="module">
+    export const CATEGORIES = {
+      power: {
+        label: 'Power',
+        defaultUnit: 'kW',
+        defaultValue: 100,
+        units: [
+          { id: 'kW', name: 'Kilowatts', toBase: (v) => v * 1000, fromBase: (b) => b / 1000 },
+          { id: 'W', name: 'Watts', toBase: (v) => v, fromBase: (b) => b },
+          { id: 'MW', name: 'Megawatts', toBase: (v) => v * 1e6, fromBase: (b) => b / 1e6 },
+          { id: 'HP', name: 'Horsepower (mech)', toBase: (v) => v * 745.699872, fromBase: (b) => b / 745.699872 },
+          { id: 'BTU/h', name: 'BTU per hour', toBase: (v) => v * 0.29307107, fromBase: (b) => b / 0.29307107 },
+        ],
+      },
+      pressure: {
+        label: 'Pressure',
+        defaultUnit: 'bar',
+        defaultValue: 6,
+        units: [
+          { id: 'bar', name: 'Bar', toBase: (v) => v * 100000, fromBase: (b) => b / 100000 },
+          { id: 'PSI', name: 'Pounds / sq in', toBase: (v) => v * 6894.75729, fromBase: (b) => b / 6894.75729 },
+          { id: 'kPa', name: 'Kilopascals', toBase: (v) => v * 1000, fromBase: (b) => b / 1000 },
+          { id: 'MPa', name: 'Megapascals', toBase: (v) => v * 1e6, fromBase: (b) => b / 1e6 },
+          { id: 'atm', name: 'Atmospheres', toBase: (v) => v * 101325, fromBase: (b) => b / 101325 },
+        ],
+      },
+      length: {
+        label: 'Length',
+        defaultUnit: 'm',
+        defaultValue: 1,
+        units: [
+          { id: 'mm', name: 'Millimeters', toBase: (v) => v / 1000, fromBase: (b) => b * 1000 },
+          { id: 'cm', name: 'Centimeters', toBase: (v) => v / 100, fromBase: (b) => b * 100 },
+          { id: 'm', name: 'Meters', toBase: (v) => v, fromBase: (b) => b },
+          { id: 'in', name: 'Inches', toBase: (v) => v * 0.0254, fromBase: (b) => b / 0.0254 },
+          { id: 'ft', name: 'Feet', toBase: (v) => v * 0.3048, fromBase: (b) => b / 0.3048 },
+        ],
+      },
+      mass: {
+        label: 'Mass',
+        defaultUnit: 'kg',
+        defaultValue: 1000,
+        units: [
+          { id: 'g', name: 'Grams', toBase: (v) => v / 1000, fromBase: (b) => b * 1000 },
+          { id: 'kg', name: 'Kilograms', toBase: (v) => v, fromBase: (b) => b },
+          { id: 't', name: 'Metric tonnes', toBase: (v) => v * 1000, fromBase: (b) => b / 1000 },
+          { id: 'lb', name: 'Pounds', toBase: (v) => v * 0.45359237, fromBase: (b) => b / 0.45359237 },
+          { id: 'oz', name: 'Ounces', toBase: (v) => v * 0.028349523125, fromBase: (b) => b / 0.028349523125 },
+        ],
+      },
+      volume: {
+        label: 'Volume',
+        defaultUnit: 'm³',
+        defaultValue: 1,
+        units: [
+          { id: 'mL', name: 'Milliliters', toBase: (v) => v / 1000, fromBase: (b) => b * 1000 },
+          { id: 'L', name: 'Liters', toBase: (v) => v, fromBase: (b) => b },
+          { id: 'm³', name: 'Cubic meters', toBase: (v) => v * 1000, fromBase: (b) => b / 1000 },
+          { id: 'gal (US)', name: 'US Gallons', toBase: (v) => v * 3.785411784, fromBase: (b) => b / 3.785411784 },
+        ],
+      },
+      temperature: {
+        label: 'Temperature',
+        defaultUnit: '°C',
+        defaultValue: 20,
+        units: [
+          { id: '°C', name: 'Celsius', toBase: (v) => v, fromBase: (b) => b },
+          { id: '°F', name: 'Fahrenheit', toBase: (v) => ((v - 32) * 5) / 9, fromBase: (b) => (b * 9) / 5 + 32 },
+          { id: 'K', name: 'Kelvin', toBase: (v) => v - 273.15, fromBase: (b) => b + 273.15 },
+        ],
+      },
+    };
+
+    export function convertCategory(catKey, sourceUnitId, value) {
+      const cat = CATEGORIES[catKey];
+      const src = cat.units.find((u) => u.id === sourceUnitId);
+      const base = src.toBase(value);
+      const out = {};
+      for (const u of cat.units) out[u.id] = u.fromBase(base);
+      return out;
+    }
+
+    let activeCat = 'power';
+    const tabsEl = document.getElementById('categoryTabs');
+    const gridEl = document.getElementById('converterGrid');
+    const copyBtn = document.getElementById('copyBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const inputsByUnit = new Map();
+
+    function fmtNum(n) {
+      if (!Number.isFinite(n)) return '';
+      const abs = Math.abs(n);
+      if (abs === 0) return '0';
+      if (abs >= 1000) return String(Math.round(n * 100) / 100);
+      if (abs >= 1) return String(Math.round(n * 10000) / 10000);
+      return String(Number(n.toPrecision(6)));
+    }
+
+    function renderTabs() {
+      tabsEl.replaceChildren();
+      Object.entries(CATEGORIES).forEach(([key, cat]) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chip';
+        btn.textContent = cat.label;
+        btn.setAttribute('aria-pressed', String(activeCat === key));
+        btn.addEventListener('click', () => {
+          activeCat = key;
+          renderTabs();
+          renderGrid();
+        });
+        tabsEl.append(btn);
+      });
+    }
+
+    function updateFrom(sourceId, rawStr) {
+      const val = parseFloat(rawStr);
+      if (!Number.isFinite(val)) {
+        inputsByUnit.forEach((inp, id) => {
+          if (id !== sourceId) inp.value = '';
+        });
+        return;
+      }
+      const converted = convertCategory(activeCat, sourceId, val);
+      inputsByUnit.forEach((inp, id) => {
+        if (id !== sourceId) inp.value = fmtNum(converted[id]);
+      });
+    }
+
+    function renderGrid() {
+      const cat = CATEGORIES[activeCat];
+      gridEl.replaceChildren();
+      inputsByUnit.clear();
+
+      const initial = convertCategory(activeCat, cat.defaultUnit, cat.defaultValue);
+
+      cat.units.forEach((u) => {
+        const card = document.createElement('div');
+        card.className = 'unit-card';
+
+        const head = document.createElement('div');
+        head.className = 'unit-card-head';
+
+        const label = document.createElement('label');
+        label.className = 'field-label';
+        label.htmlFor = `unit-${u.id}`;
+        label.textContent = u.name;
+
+        const sym = document.createElement('span');
+        sym.className = 'unit-symbol';
+        sym.textContent = u.id;
+
+        head.append(label, sym);
+
+        const inp = document.createElement('input');
+        inp.type = 'number';
+        inp.step = 'any';
+        inp.id = `unit-${u.id}`;
+        inp.value = fmtNum(initial[u.id]);
+        inp.addEventListener('input', () => updateFrom(u.id, inp.value));
+
+        inputsByUnit.set(u.id, inp);
+        card.append(head, inp);
+        gridEl.append(card);
+      });
+    }
+
+    resetBtn.addEventListener('click', () => renderGrid());
+
+    copyBtn.addEventListener('click', async () => {
+      const cat = CATEGORIES[activeCat];
+      const lines = [`${cat.label} conversion:`];
+      cat.units.forEach((u) => {
+        const val = inputsByUnit.get(u.id)?.value || '—';
+        lines.push(`${u.name} (${u.id}): ${val}`);
+      });
+      try {
+        await navigator.clipboard.writeText(lines.join('\n'));
+        copyBtn.textContent = 'Copied';
+        setTimeout(() => { copyBtn.textContent = 'Copy table'; }, 1600);
+      } catch {}
+    });
+
+    renderTabs();
+    renderGrid();
+  </script>
+</body>
+</html>

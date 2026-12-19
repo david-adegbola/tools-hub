@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
+  <title>Subnet / CIDR Calculator — David's Tools</title>
+  <meta name="description" content="Calculate IPv4 network address, broadcast address, usable host range, subnet mask, wildcard mask, and binary notation." />
+  <link rel="stylesheet" href="../../shared/tokens.css" />
+  <link rel="stylesheet" href="../../shared/tool.css" />
+  <style>
+    .binary-box {
+      background: var(--surface-hover);
+      border: 1px solid var(--surface-subtle);
+      border-radius: var(--radius-sm);
+      padding: 0.75rem;
+      margin-bottom: 1rem;
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      overflow-x: auto;
+    }
+
+    .binary-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.2rem 0;
+      white-space: nowrap;
+    }
+
+    .binary-row strong {
+      color: var(--ink);
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link visually-hidden" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="../../">
+        <span class="brand-mark" aria-hidden="true">DT</span>
+        <span>David's Tools</span>
+      </a>
+      <nav class="topbar-nav" aria-label="Breadcrumb">
+        <a href="../../">← All tools</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container tool-main">
+    <header class="tool-header">
+      <div>
+        <p class="eyebrow">Utilities · Networking</p>
+        <div class="title-row">
+          <h1>Subnet / CIDR Calculator</h1>
+        </div>
+        <p class="tool-lead">
+          Inspect any IPv4 address and CIDR prefix to get network, broadcast, usable host range, masks, and binary octets immediately.
+        </p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn-ghost" id="resetBtn">Reset</button>
+      </div>
+    </header>
+
+    <div class="tool-layout">
+      <section class="panel" aria-label="IPv4 input">
+        <h2 class="panel-title">IPv4 &amp; prefix length</h2>
+
+        <div class="field-grid">
+          <div class="field">
+            <label class="field-label" for="ipInput">IPv4 address</label>
+            <span class="field-hint">e.g. 192.168.10.42</span>
+            <input type="text" id="ipInput" value="192.168.10.42" inputmode="decimal" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="cidrInput">CIDR prefix (0–32)</label>
+            <span class="field-hint">Network bits</span>
+            <input type="number" id="cidrInput" min="0" max="32" step="1" value="24" />
+          </div>
+        </div>
+
+        <p class="field-label" style="margin-bottom:0.45rem;">Common prefixes</p>
+        <div class="chip-row" role="group" aria-label="Common CIDR prefixes">
+          <button type="button" class="chip" data-cidr="8">/8</button>
+          <button type="button" class="chip" data-cidr="16">/16</button>
+          <button type="button" class="chip" data-cidr="24">/24</button>
+          <button type="button" class="chip" data-cidr="25">/25</button>
+          <button type="button" class="chip" data-cidr="26">/26</button>
+          <button type="button" class="chip" data-cidr="28">/28</button>
+          <button type="button" class="chip" data-cidr="30">/30</button>
+          <button type="button" class="chip" data-cidr="32">/32</button>
+        </div>
+
+        <div class="warning-banner" id="errorBanner" hidden></div>
+      </section>
+
+      <section class="panel" aria-label="Subnet results" aria-live="polite">
+        <div class="hero-result is-neutral">
+          <p class="hero-label">Network CIDR</p>
+          <p class="hero-value num" id="cidrOut">192.168.10.0/24</p>
+          <div class="hero-sub-row">
+            <span class="num" id="scopeLine">Private (RFC 1918) · Class C</span>
+            <button type="button" class="btn-copy" id="copyBtn">Copy summary</button>
+          </div>
+        </div>
+
+        <dl class="metrics-grid">
+          <div class="metric-item">
+            <dt>Network address</dt>
+            <dd class="num" id="netVal">—</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Broadcast address</dt>
+            <dd class="num" id="bcastVal">—</dd>
+          </div>
+          <div class="metric-item">
+            <dt>First usable host</dt>
+            <dd class="num" id="firstVal">—</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Last usable host</dt>
+            <dd class="num" id="lastVal">—</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Usable hosts</dt>
+            <dd class="num" id="usableVal">—</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Total addresses</dt>
+            <dd class="num" id="totalVal">—</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Subnet mask</dt>
+            <dd class="num" id="maskVal">—</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Wildcard mask</dt>
+            <dd class="num" id="wildVal">—</dd>
+          </div>
+        </dl>
+
+        <div class="binary-box num">
+          <div class="binary-row"><span>IP binary</span><strong id="ipBin">—</strong></div>
+          <div class="binary-row"><span>Mask binary</span><strong id="maskBin">—</strong></div>
+          <div class="binary-row"><span>Network binary</span><strong id="netBin">—</strong></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><a href="../../">David's Tools</a> · Subnet / CIDR Calculator</span>
+      <span>Runs locally in your browser</span>
+    </div>
+  </footer>
+
+  <script type="module">
+    function intToIp(u) {
+      return [(u >>> 24) & 255, (u >>> 16) & 255, (u >>> 8) & 255, u & 255].join('.');
+    }
+
+    function intToBin(u) {
+      return [(u >>> 24) & 255, (u >>> 16) & 255, (u >>> 8) & 255, u & 255]
+        .map((o) => o.toString(2).padStart(8, '0'))
+        .join('.');
+    }
+
+    export function computeSubnet(ipStr, cidrNum) {
+      const parts = String(ipStr || '').trim().split('.');
+      if (parts.length !== 4 || parts.some((p) => !/^\d+$/.test(p) || Number(p) < 0 || Number(p) > 255)) {
+        return { error: 'Enter a valid IPv4 address (four octets from 0 to 255).' };
+      }
+      const cidr = Number(cidrNum);
+      if (!Number.isInteger(cidr) || cidr < 0 || cidr > 32) {
+        return { error: 'CIDR prefix must be an integer from 0 to 32.' };
+      }
+
+      const [a, b, c, d] = parts.map(Number);
+      const ipInt = (((a << 24) >>> 0) + (b << 16) + (c << 8) + d) >>> 0;
+      const maskInt = cidr === 0 ? 0 : (0xffffffff << (32 - cidr)) >>> 0;
+      const wildInt = (~maskInt) >>> 0;
+      const netInt = (ipInt & maskInt) >>> 0;
+      const bcastInt = (netInt | wildInt) >>> 0;
+
+      const totalAddresses = 2 ** (32 - cidr);
+      let usableHosts;
+      let firstHost;
+      let lastHost;
+
+      if (cidr === 32) {
+        usableHosts = 1;
+        firstHost = intToIp(netInt);
+        lastHost = intToIp(netInt);
+      } else if (cidr === 31) {
+        usableHosts = 2; // RFC 3021 point-to-point
+        firstHost = intToIp(netInt);
+        lastHost = intToIp(bcastInt);
+      } else {
+        usableHosts = Math.max(0, totalAddresses - 2);
+        firstHost = intToIp((netInt + 1) >>> 0);
+        lastHost = intToIp((bcastInt - 1) >>> 0);
+      }
+
+      const ipClass = a < 128 ? 'Class A' : a < 192 ? 'Class B' : a < 224 ? 'Class C' : a < 240 ? 'Class D' : 'Class E';
+      let scope = 'Public';
+      if (a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)) scope = 'Private (RFC 1918)';
+      else if (a === 127) scope = 'Loopback';
+      else if (a === 169 && b === 254) scope = 'Link-local';
+      else if (a === 100 && b >= 64 && b <= 127) scope = 'CGNAT (RFC 6598)';
+
+      return {
+        error: null,
+        cidr,
+        network: intToIp(netInt),
+        broadcast: intToIp(bcastInt),
+        firstHost,
+        lastHost,
+        usableHosts,
+        totalAddresses,
+        mask: intToIp(maskInt),
+        wildcard: intToIp(wildInt),
+        ipBin: intToBin(ipInt),
+        maskBin: intToBin(maskInt),
+        netBin: intToBin(netInt),
+        ipClass,
+        scope,
+      };
+    }
+
+    const ipInput = document.getElementById('ipInput');
+    const cidrInput = document.getElementById('cidrInput');
+    const chips = [...document.querySelectorAll('.chip[data-cidr]')];
+    const errorBanner = document.getElementById('errorBanner');
+    const resetBtn = document.getElementById('resetBtn');
+    const copyBtn = document.getElementById('copyBtn');
+
+    const cidrOut = document.getElementById('cidrOut');
+    const scopeLine = document.getElementById('scopeLine');
+    const netVal = document.getElementById('netVal');
+    const bcastVal = document.getElementById('bcastVal');
+    const firstVal = document.getElementById('firstVal');
+    const lastVal = document.getElementById('lastVal');
+    const usableVal = document.getElementById('usableVal');
+    const totalVal = document.getElementById('totalVal');
+    const maskVal = document.getElementById('maskVal');
+    const wildVal = document.getElementById('wildVal');
+    const ipBin = document.getElementById('ipBin');
+    const maskBin = document.getElementById('maskBin');
+    const netBin = document.getElementById('netBin');
+
+    let last = null;
+
+    function render() {
+      const cidrVal = parseInt(cidrInput.value, 10);
+      chips.forEach((c) => c.setAttribute('aria-pressed', String(parseInt(c.dataset.cidr, 10) === cidrVal)));
+
+      const res = computeSubnet(ipInput.value, cidrVal);
+      last = res;
+
+      if (res.error) {
+        errorBanner.hidden = false;
+        errorBanner.textContent = res.error;
+        return;
+      }
+
+      errorBanner.hidden = true;
+      cidrOut.textContent = `${res.network}/${res.cidr}`;
+      scopeLine.textContent = `${res.scope} · ${res.ipClass}`;
+      netVal.textContent = res.network;
+      bcastVal.textContent = res.broadcast;
+      firstVal.textContent = res.firstHost;
+      lastVal.textContent = res.lastHost;
+      usableVal.textContent = res.usableHosts.toLocaleString('en-US');
+      totalVal.textContent = res.totalAddresses.toLocaleString('en-US');
+      maskVal.textContent = res.mask;
+      wildVal.textContent = res.wildcard;
+      ipBin.textContent = res.ipBin;
+      maskBin.textContent = res.maskBin;
+      netBin.textContent = res.netBin;
+    }
+
+    ipInput.addEventListener('input', render);
+    cidrInput.addEventListener('input', render);
+    chips.forEach((c) => {
+      c.addEventListener('click', () => {
+        cidrInput.value = c.dataset.cidr;
+        render();
+      });
+    });
+
+    resetBtn.addEventListener('click', () => {
+      ipInput.value = '192.168.10.42';
+      cidrInput.value = '24';
+      render();
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!last || last.error) return;
+      const text = [
+        `Subnet: ${last.network}/${last.cidr} (${last.scope})`,
+        `Mask: ${last.mask} | Wildcard: ${last.wildcard}`,
+        `Usable range: ${last.firstHost} - ${last.lastHost} (${last.usableHosts.toLocaleString('en-US')} hosts)`,
+        `Broadcast: ${last.broadcast}`,
+      ].join('\n');
+      try {
+        await navigator.clipboard.writeText(text);
+        copyBtn.textContent = 'Copied';
+        setTimeout(() => { copyBtn.textContent = 'Copy summary'; }, 1600);
+      } catch {}
+    });
+
+    render();
+  </script>
+</body>
+</html>

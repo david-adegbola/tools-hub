@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
+  <title>Trader's Profit Calculator — David's Tools</title>
+  <meta name="description" content="Calculate leveraged P&L, net ROI after fees, position size, breakeven, risk-to-reward, and estimated liquidation for long or short trades." />
+  <link rel="stylesheet" href="../../shared/tokens.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <a class="skip-link visually-hidden" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="../../">
+        <span class="brand-mark" aria-hidden="true">DT</span>
+        <span>David's Tools</span>
+      </a>
+      <nav class="topbar-nav" aria-label="Breadcrumb">
+        <a href="../../">← All tools</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container calc-main">
+    <header class="calc-header">
+      <div>
+        <p class="eyebrow mono">Trading calculator</p>
+        <div class="title-row">
+          <h1>Trader's Profit Calculator</h1>
+          <span class="save-badge" id="saveBadge" aria-live="polite">
+            <span class="save-dot" aria-hidden="true"></span>
+            <span id="saveStatusText">Saved on this device</span>
+          </span>
+        </div>
+        <p class="calc-lead">
+          Check your net P&amp;L, fees, breakeven, and liquidation price before you enter a long or short trade.
+        </p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn-ghost" id="sampleBtn">Try sample trade</button>
+        <button type="button" class="btn-ghost" id="resetBtn">Reset</button>
+      </div>
+    </header>
+
+    <div class="calc-layout">
+      <!-- Left: Trade Inputs -->
+      <section class="panel input-panel" aria-label="Trade parameters">
+        <form id="tradeForm" novalidate>
+          <fieldset class="side-fieldset">
+            <legend class="field-label">Direction</legend>
+            <div class="side-toggle">
+              <label class="side-choice side-long">
+                <input type="radio" name="side" value="long" checked />
+                <span>Long</span>
+              </label>
+              <label class="side-choice side-short">
+                <input type="radio" name="side" value="short" />
+                <span>Short</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="field-grid">
+            <div class="field">
+              <label class="field-label" for="entryPrice">Entry price ($)</label>
+              <span class="field-hint" id="entryHint">Must be greater than 0</span>
+              <input
+                type="number"
+                id="entryPrice"
+                name="entryPrice"
+                step="any"
+                min="0.0000001"
+                required
+                placeholder="e.g. 64000"
+                aria-describedby="entryHint"
+                data-error="entryError"
+              />
+              <div class="error-msg" id="entryError">
+                <span role="img" aria-label="Error">!</span> Enter an entry price above 0.
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="exitPrice">Exit / target price ($)</label>
+              <span class="field-hint" id="exitHint">Target or closing price</span>
+              <input
+                type="number"
+                id="exitPrice"
+                name="exitPrice"
+                step="any"
+                min="0"
+                required
+                placeholder="e.g. 68500"
+                aria-describedby="exitHint"
+                data-error="exitError"
+              />
+              <div class="error-msg" id="exitError">
+                <span role="img" aria-label="Error">!</span> Enter an exit price of 0 or higher.
+              </div>
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label class="field-label" for="capital">Initial capital ($)</label>
+              <span class="field-hint" id="capitalHint">Margin committed</span>
+              <input
+                type="number"
+                id="capital"
+                name="capital"
+                step="any"
+                min="0.01"
+                required
+                placeholder="e.g. 1000"
+                aria-describedby="capitalHint"
+                data-error="capitalError"
+              />
+              <div class="error-msg" id="capitalError">
+                <span role="img" aria-label="Error">!</span> Enter capital above 0.
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="leverage">Leverage (×)</label>
+              <span class="field-hint" id="leverageHint">1 for unleveraged spot</span>
+              <input
+                type="number"
+                id="leverage"
+                name="leverage"
+                step="any"
+                min="1"
+                max="200"
+                value="1"
+                required
+                aria-describedby="leverageHint"
+                data-error="leverageError"
+              />
+              <div class="error-msg" id="leverageError">
+                <span role="img" aria-label="Error">!</span> Enter leverage between 1 and 200.
+              </div>
+            </div>
+          </div>
+
+          <div class="preset-row" role="group" aria-label="Leverage presets">
+            <span class="preset-label">Quick leverage:</span>
+            <button type="button" class="preset-chip" data-leverage="1">1×</button>
+            <button type="button" class="preset-chip" data-leverage="2">2×</button>
+            <button type="button" class="preset-chip" data-leverage="5">5×</button>
+            <button type="button" class="preset-chip" data-leverage="10">10×</button>
+            <button type="button" class="preset-chip" data-leverage="20">20×</button>
+          </div>
+
+          <hr class="panel-divider" />
+
+          <p class="section-subhead mono">Optional risk &amp; fees</p>
+
+          <div class="field-grid">
+            <div class="field">
+              <label class="field-label" for="stopLoss">Stop-loss price ($)</label>
+              <span class="field-hint" id="stopHint">For Risk / Reward ratio</span>
+              <input
+                type="number"
+                id="stopLoss"
+                name="stopLoss"
+                step="any"
+                min="0"
+                placeholder="Optional"
+                aria-describedby="stopHint"
+                data-error="stopError"
+              />
+              <div class="error-msg" id="stopError">
+                <span role="img" aria-label="Error">!</span> Enter a stop-loss price of 0 or higher.
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="feePct">Fee per side (%)</label>
+              <span class="field-hint" id="feeHint">Applied to entry &amp; exit</span>
+              <input
+                type="number"
+                id="feePct"
+                name="feePct"
+                step="any"
+                min="0"
+                max="10"
+                value="0"
+                placeholder="e.g. 0.1"
+                aria-describedby="feeHint"
+                data-error="feeError"
+              />
+              <div class="error-msg" id="feeError">
+                <span role="img" aria-label="Error">!</span> Enter a fee between 0% and 10%.
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-primary">Calculate trade</button>
+        </form>
+      </section>
+
+      <!-- Right: Live Readout -->
+      <section class="panel output-panel" aria-label="Calculation results" aria-live="polite">
+        <div class="output-empty" id="outputEmpty">
+          <p class="output-empty-title">Enter your trade parameters</p>
+          <p class="output-empty-desc">
+            Results update automatically as you type, or preview a 5× long setup in one click.
+          </p>
+          <button type="button" class="btn-ghost empty-sample-btn" id="emptySampleBtn">Try sample trade</button>
+        </div>
+
+        <div class="output-body" id="outputBody" hidden>
+          <div class="hero-result" id="heroResult">
+            <div class="hero-result-top">
+              <span class="direction-pill mono" id="directionPill">LONG · 1×</span>
+              <span class="roi-badge num" id="roiBadge">+0.00%</span>
+            </div>
+            <p class="hero-pnl-label">Net profit / loss (after fees)</p>
+            <p class="hero-pnl-value num" id="netPnlValue">$0.00</p>
+            <div class="hero-sub-row">
+              <p class="hero-sub num" id="finalEquityLine">Ending equity: $0.00</p>
+              <button type="button" class="btn-copy" id="copySummaryBtn">Copy summary</button>
+            </div>
+          </div>
+
+          <!-- Visual Price Scale -->
+          <div class="price-ladder" id="priceLadder">
+            <div class="ladder-header">
+              <span class="mono ladder-title">Price map</span>
+              <span class="num ladder-move" id="priceMovePct">0.00%</span>
+            </div>
+            <div class="ladder-track">
+              <div class="ladder-span" id="ladderSpan"></div>
+              <div class="ladder-pin pin-stop" id="pinStop" hidden><span>SL</span></div>
+              <div class="ladder-pin pin-entry" id="pinEntry"><span>Entry</span></div>
+              <div class="ladder-pin pin-exit" id="pinExit"><span>Exit</span></div>
+            </div>
+            <div class="ladder-legend num" id="ladderLegend"></div>
+          </div>
+
+          <div class="warning-banner" id="warningBanner" hidden></div>
+
+          <dl class="metrics-grid">
+            <div class="metric-item">
+              <dt>Position size</dt>
+              <dd class="num" id="positionSizeVal">$0.00</dd>
+            </div>
+            <div class="metric-item">
+              <dt>Units / quantity</dt>
+              <dd class="num" id="unitsVal">0</dd>
+            </div>
+            <div class="metric-item">
+              <dt>Unleveraged P&amp;L</dt>
+              <dd class="num" id="unlevPnlVal">$0.00</dd>
+            </div>
+            <div class="metric-item">
+              <dt>Unleveraged ROI</dt>
+              <dd class="num" id="unlevRoiVal">0.00%</dd>
+            </div>
+            <div class="metric-item">
+              <dt>Total fees</dt>
+              <dd class="num" id="feesVal">$0.00</dd>
+            </div>
+            <div class="metric-item">
+              <dt>Breakeven price</dt>
+              <dd class="num" id="breakevenVal">$0.00</dd>
+            </div>
+            <div class="metric-item">
+              <dt>Risk / Reward</dt>
+              <dd class="num" id="rrVal">—</dd>
+            </div>
+            <div class="metric-item">
+              <dt>Est. liquidation</dt>
+              <dd class="num" id="liqVal">None (1× spot)</dd>
+            </div>
+          </dl>
+
+          <p class="disclaimer">
+            Liquidation is a simplified isolated-margin estimate (1 / leverage) and excludes exchange maintenance margin and funding rates.
+          </p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><a href="../../">David's Tools</a> · Trader's Profit Calculator</span>
+      <span>Runs locally in your browser</span>
+    </div>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

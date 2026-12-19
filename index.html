@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <title>David's Tools — Calculators &amp; Micro-Apps</title>
+  <meta name="description" content="Small, fast web calculators and utilities built by David Adegbola." />
+  <link rel="stylesheet" href="./shared/tokens.css" />
+  <link rel="stylesheet" href="./shared/hub.css" />
+</head>
+<body>
+  <a class="skip-link visually-hidden" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="./">
+        <span class="brand-mark" aria-hidden="true">DT</span>
+        <span>David's Tools</span>
+      </a>
+      <nav class="topbar-nav" aria-label="External links">
+        <a href="https://dmadegbola.me" target="_blank" rel="noopener">Portfolio</a>
+        <a href="https://github.com/david-adegbola" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container hub-main">
+    <section class="hub-hero">
+      <div class="hub-hero-text">
+        <p class="eyebrow mono">Micro-apps &amp; calculators</p>
+        <h1>Fast calculators that run in your browser.</h1>
+        <p class="hero-lead">
+          Calculate trade P&amp;L, Finnish overtime pay, and everyday numbers with no account required.
+          Everything stays on your device.
+        </p>
+      </div>
+      <div class="hub-stat" aria-live="polite">
+        <span class="hub-stat-count num" id="toolCount">—</span>
+        <span class="hub-stat-label" id="toolCountLabel">tools available</span>
+      </div>
+    </section>
+
+    <section class="hub-controls" aria-label="Filter tools">
+      <div class="search-wrap">
+        <label for="toolSearch" class="visually-hidden">Search tools</label>
+        <input
+          type="search"
+          id="toolSearch"
+          class="search-input"
+          placeholder="Search calculators, tags, or categories..."
+          autocomplete="off"
+        />
+      </div>
+      <div class="category-bar" id="categoryBar" role="group" aria-label="Categories"></div>
+    </section>
+
+    <section aria-label="Tools directory">
+      <div class="tools-grid" id="toolsGrid"></div>
+      <div class="empty-state" id="emptyState" hidden>
+        <p class="empty-title" id="emptyTitle">No tools match your filter.</p>
+        <p class="empty-desc">Try a different keyword or switch back to all categories.</p>
+        <button type="button" class="btn-secondary" id="clearFiltersBtn">Clear filters</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Built by <a href="https://dmadegbola.me" target="_blank" rel="noopener">David Adegbola</a></span>
+      <span class="footer-meta">All calculations run locally in your browser</span>
+    </div>
+  </footer>
+
+  <script type="module" src="./shared/hub.js"></script>
+</body>
+</html>

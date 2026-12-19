@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
+  <title>Verokortti Income Limit Tracker — David's Tools</title>
+  <meta name="description" content="Track Finnish YTD gross earnings against your Verokortti annual income limit before the higher additional withholding rate kicks in." />
+  <link rel="stylesheet" href="../../shared/tokens.css" />
+  <link rel="stylesheet" href="../../shared/tool.css" />
+</head>
+<body>
+  <a class="skip-link visually-hidden" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="../../">
+        <span class="brand-mark" aria-hidden="true">DT</span>
+        <span>David's Tools</span>
+      </a>
+      <nav class="topbar-nav" aria-label="Breadcrumb">
+        <a href="../../">← All tools</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container tool-main">
+    <header class="tool-header">
+      <div>
+        <p class="eyebrow">Finland · Tax &amp; salary</p>
+        <div class="title-row">
+          <h1>Verokortti Income Limit Tracker</h1>
+          <span class="save-badge"><span class="save-dot" aria-hidden="true"></span>Saved on this device</span>
+        </div>
+        <p class="tool-lead">
+          See how much room is left on your annual Finnish tax card before the higher additional rate (lisäprosentti) applies, plus TyEL and unemployment deductions.
+        </p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn-ghost" id="resetBtn">Reset</button>
+      </div>
+    </header>
+
+    <div class="tool-layout">
+      <section class="panel" aria-label="Tax card parameters">
+        <h2 class="panel-title">Your Verokortti &amp; income</h2>
+        <div class="field-grid">
+          <div class="field">
+            <label class="field-label" for="annualLimit">Annual income limit (€)</label>
+            <span class="field-hint">Tuloraja on your tax card</span>
+            <input type="number" id="annualLimit" min="0" step="100" value="32000" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="ytdGross">Earned so far YTD (€)</label>
+            <span class="field-hint">Gross pay received this year</span>
+            <input type="number" id="ytdGross" min="0" step="100" value="24500" />
+          </div>
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label class="field-label" for="baseRate">Base tax rate (%)</label>
+            <span class="field-hint">Perusprosentti</span>
+            <input type="number" id="baseRate" min="0" max="60" step="0.5" value="18.5" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="extraRate">Additional rate (%)</label>
+            <span class="field-hint">Lisäprosentti above limit</span>
+            <input type="number" id="extraRate" min="0" max="60" step="0.5" value="38.5" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="upcomingGross">Upcoming / next paycheck gross (€)</label>
+          <span class="field-hint">Model how your next pay period or remaining year is taxed</span>
+          <input type="number" id="upcomingGross" min="0" step="50" value="3200" />
+        </div>
+
+        <hr class="panel-divider" />
+
+        <label class="check-row">
+          <input type="checkbox" id="includeStatutory" checked />
+          <span>Include employee pension (TyEL) &amp; unemployment insurance</span>
+        </label>
+
+        <div class="field-grid" id="statutoryFields">
+          <div class="field">
+            <label class="field-label" for="tyelRate">TyEL pension (%)</label>
+            <span class="field-hint">7.15% (age 17–52 / 63+)</span>
+            <input type="number" id="tyelRate" min="0" max="20" step="0.05" value="7.15" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="unempRate">Unemployment ins. (%)</label>
+            <span class="field-hint">Työttömyysvakuutusmaksu</span>
+            <input type="number" id="unempRate" min="0" max="10" step="0.01" value="0.59" />
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Tax limit results" aria-live="polite">
+        <div class="hero-result" id="heroCard">
+          <p class="hero-label" id="heroLabel">Remaining before lisäprosentti</p>
+          <p class="hero-value num" id="remainingValue">€0.00</p>
+          <div class="hero-sub-row">
+            <span class="num" id="usageSummary">0% of annual limit used</span>
+            <button type="button" class="btn-copy" id="copyBtn">Copy summary</button>
+          </div>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-head">
+            <span>Limit used (YTD + upcoming)</span>
+            <span class="num" id="progressPct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div class="warning-banner" id="warningBanner" hidden></div>
+
+        <dl class="metrics-grid">
+          <div class="metric-item">
+            <dt>Upcoming gross</dt>
+            <dd class="num" id="upGrossVal">€0.00</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Estimated upcoming net</dt>
+            <dd class="num" id="upNetVal">€0.00</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Taxed at base rate</dt>
+            <dd class="num" id="atBaseVal">€0.00</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Taxed at lisäprosentti</dt>
+            <dd class="num" id="atExtraVal">€0.00</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Withholding tax</dt>
+            <dd class="num" id="withholdingVal">€0.00</dd>
+          </div>
+          <div class="metric-item">
+            <dt>TyEL + unemployment</dt>
+            <dd class="num" id="statutoryVal">€0.00</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Effective deduction rate</dt>
+            <dd class="num" id="effectiveRateVal">0.0%</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Projected YTD total</dt>
+            <dd class="num" id="projectedYtdVal">€0.00</dd>
+          </div>
+        </dl>
+
+        <p class="disclaimer">
+          Estimates withholding only. You can raise your annual income limit anytime in OmaVero (vero.fi) to avoid paying the higher additional rate.
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><a href="../../">David's Tools</a> · Verokortti Income Limit Tracker</span>
+      <span>Runs locally in your browser</span>
+    </div>
+  </footer>
+
+  <script type="module">
+    const STORAGE_KEY = 'tools_verokortti_v1';
+
+    export function computeVerokortti({
+      annualLimit,
+      ytdGross,
+      upcomingGross,
+      baseRate,
+      extraRate,
+      includeStatutory,
+      tyelRate,
+      unempRate,
+    }) {
+      const limit = Math.max(0, Number(annualLimit) || 0);
+      const ytd = Math.max(0, Number(ytdGross) || 0);
+      const upcoming = Math.max(0, Number(upcomingGross) || 0);
+      const base = Math.min(100, Math.max(0, Number(baseRate) || 0));
+      const extra = Math.min(100, Math.max(0, Number(extraRate) || 0));
+      const statutoryPct = includeStatutory
+        ? Math.max(0, (Number(tyelRate) || 0) + (Number(unempRate) || 0))
+        : 0;
+
+      const remainingBeforeUpcoming = Math.max(0, limit - ytd);
+      const taxedAtBase = Math.min(upcoming, remainingBeforeUpcoming);
+      const taxedAtExtra = Math.max(0, upcoming - taxedAtBase);
+
+      const withholdingTax = taxedAtBase * (base / 100) + taxedAtExtra * (extra / 100);
+      const statutoryDeductions = upcoming * (statutoryPct / 100);
+      const netUpcoming = Math.max(0, upcoming - withholdingTax - statutoryDeductions);
+      const effectiveRate = upcoming > 0 ? ((withholdingTax + statutoryDeductions) / upcoming) * 100 : 0;
+
+      const projectedYtd = ytd + upcoming;
+      const remainingAfterUpcoming = limit - projectedYtd;
+      const usagePct = limit > 0 ? (projectedYtd / limit) * 100 : 0;
+
+      return {
+        limit,
+        ytd,
+        upcoming,
+        remainingBeforeUpcoming,
+        remainingAfterUpcoming,
+        taxedAtBase,
+        taxedAtExtra,
+        withholdingTax,
+        statutoryDeductions,
+        netUpcoming,
+        effectiveRate,
+        projectedYtd,
+        usagePct,
+      };
+    }
+
+    const els = {
+      annualLimit: document.getElementById('annualLimit'),
+      ytdGross: document.getElementById('ytdGross'),
+      baseRate: document.getElementById('baseRate'),
+      extraRate: document.getElementById('extraRate'),
+      upcomingGross: document.getElementById('upcomingGross'),
+      includeStatutory: document.getElementById('includeStatutory'),
+      statutoryFields: document.getElementById('statutoryFields'),
+      tyelRate: document.getElementById('tyelRate'),
+      unempRate: document.getElementById('unempRate'),
+      resetBtn: document.getElementById('resetBtn'),
+      copyBtn: document.getElementById('copyBtn'),
+      heroCard: document.getElementById('heroCard'),
+      heroLabel: document.getElementById('heroLabel'),
+      remainingValue: document.getElementById('remainingValue'),
+      usageSummary: document.getElementById('usageSummary'),
+      progressPct: document.getElementById('progressPct'),
+      progressFill: document.getElementById('progressFill'),
+      warningBanner: document.getElementById('warningBanner'),
+      upGrossVal: document.getElementById('upGrossVal'),
+      upNetVal: document.getElementById('upNetVal'),
+      atBaseVal: document.getElementById('atBaseVal'),
+      atExtraVal: document.getElementById('atExtraVal'),
+      withholdingVal: document.getElementById('withholdingVal'),
+      statutoryVal: document.getElementById('statutoryVal'),
+      effectiveRateVal: document.getElementById('effectiveRateVal'),
+      projectedYtdVal: document.getElementById('projectedYtdVal'),
+    };
+
+    const fmtEur = (n) =>
+      `${n < 0 ? '-' : ''}€${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+    let last = null;
+
+    function save() {
+      try {
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            annualLimit: els.annualLimit.value,
+            ytdGross: els.ytdGross.value,
+            baseRate: els.baseRate.value,
+            extraRate: els.extraRate.value,
+            upcomingGross: els.upcomingGross.value,
+            includeStatutory: els.includeStatutory.checked,
+            tyelRate: els.tyelRate.value,
+            unempRate: els.unempRate.value,
+          })
+        );
+      } catch {}
+    }
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        ['annualLimit', 'ytdGross', 'baseRate', 'extraRate', 'upcomingGross', 'tyelRate', 'unempRate'].forEach((k) => {
+          if (typeof d[k] === 'string') els[k].value = d[k];
+        });
+        if (typeof d.includeStatutory === 'boolean') els.includeStatutory.checked = d.includeStatutory;
+      } catch {}
+    }
+
+    function render(persist = true) {
+      els.statutoryFields.hidden = !els.includeStatutory.checked;
+      if (persist) save();
+
+      const res = computeVerokortti({
+        annualLimit: parseFloat(els.annualLimit.value),
+        ytdGross: parseFloat(els.ytdGross.value),
+        upcomingGross: parseFloat(els.upcomingGross.value),
+        baseRate: parseFloat(els.baseRate.value),
+        extraRate: parseFloat(els.extraRate.value),
+        includeStatutory: els.includeStatutory.checked,
+        tyelRate: parseFloat(els.tyelRate.value),
+        unempRate: parseFloat(els.unempRate.value),
+      });
+      last = res;
+
+      const over = res.remainingAfterUpcoming < 0;
+      const near = !over && res.usagePct >= 85;
+      els.heroCard.className = `hero-result${over ? ' is-loss' : near ? ' is-warn' : ''}`;
+      els.heroLabel.textContent = over ? 'Over annual limit by' : 'Remaining after upcoming pay';
+      els.remainingValue.textContent = fmtEur(Math.abs(res.remainingAfterUpcoming));
+      els.usageSummary.textContent = `${res.usagePct.toFixed(1)}% of ${fmtEur(res.limit)} limit`;
+
+      els.progressPct.textContent = `${Math.min(999, res.usagePct).toFixed(1)}%`;
+      els.progressFill.style.width = `${Math.min(100, res.usagePct)}%`;
+      els.progressFill.className = `progress-fill${over ? ' is-loss' : near ? ' is-warn' : ''}`;
+
+      if (res.taxedAtExtra > 0) {
+        els.warningBanner.hidden = false;
+        els.warningBanner.textContent = `${fmtEur(res.taxedAtExtra)} of your upcoming pay exceeds your limit and will be taxed at ${els.extraRate.value}%. Consider ordering a revised tax card in OmaVero.`;
+      } else {
+        els.warningBanner.hidden = true;
+      }
+
+      els.upGrossVal.textContent = fmtEur(res.upcoming);
+      els.upNetVal.textContent = fmtEur(res.netUpcoming);
+      els.atBaseVal.textContent = fmtEur(res.taxedAtBase);
+      els.atExtraVal.textContent = fmtEur(res.taxedAtExtra);
+      els.withholdingVal.textContent = fmtEur(res.withholdingTax);
+      els.statutoryVal.textContent = fmtEur(res.statutoryDeductions);
+      els.effectiveRateVal.textContent = `${res.effectiveRate.toFixed(1)}%`;
+      els.projectedYtdVal.textContent = fmtEur(res.projectedYtd);
+    }
+
+    ['annualLimit', 'ytdGross', 'baseRate', 'extraRate', 'upcomingGross', 'tyelRate', 'unempRate'].forEach((k) => {
+      els[k].addEventListener('input', () => render(true));
+    });
+    els.includeStatutory.addEventListener('change', () => render(true));
+
+    els.resetBtn.addEventListener('click', () => {
+      els.annualLimit.value = '32000';
+      els.ytdGross.value = '24500';
+      els.baseRate.value = '18.5';
+      els.extraRate.value = '38.5';
+      els.upcomingGross.value = '3200';
+      els.includeStatutory.checked = true;
+      els.tyelRate.value = '7.15';
+      els.unempRate.value = '0.59';
+      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      render(false);
+    });
+
+    els.copyBtn.addEventListener('click', async () => {
+      if (!last) return;
+      const text = [
+        `Verokortti Limit Summary: ${fmtEur(last.projectedYtd)} / ${fmtEur(last.limit)} (${last.usagePct.toFixed(1)}%)`,
+        `Upcoming gross: ${fmtEur(last.upcoming)} -> Est. net: ${fmtEur(last.netUpcoming)} (effective deduction ${last.effectiveRate.toFixed(1)}%)`,
+        `Taxed at base: ${fmtEur(last.taxedAtBase)} | At lisäprosentti: ${fmtEur(last.taxedAtExtra)}`,
+      ].join('\n');
+      try {
+        await navigator.clipboard.writeText(text);
+        els.copyBtn.textContent = 'Copied';
+        setTimeout(() => { els.copyBtn.textContent = 'Copy summary'; }, 1600);
+      } catch {}
+    });
+
+    load();
+    render(false);
+  </script>
+</body>
+</html>

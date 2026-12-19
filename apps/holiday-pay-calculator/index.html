@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
+  <title>Finnish Holiday Pay &amp; Lomaraha Calculator — David's Tools</title>
+  <meta name="description" content="Estimate Finnish accrued annual leave days, vuosilomapalkka (holiday pay), and lomaraha (50% holiday bonus)." />
+  <link rel="stylesheet" href="../../shared/tokens.css" />
+  <link rel="stylesheet" href="../../shared/tool.css" />
+</head>
+<body>
+  <a class="skip-link visually-hidden" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="../../">
+        <span class="brand-mark" aria-hidden="true">DT</span>
+        <span>David's Tools</span>
+      </a>
+      <nav class="topbar-nav" aria-label="Breadcrumb">
+        <a href="../../">← All tools</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container tool-main">
+    <header class="tool-header">
+      <div>
+        <p class="eyebrow">Finland · Leave &amp; pay</p>
+        <div class="title-row">
+          <h1>Holiday Pay &amp; Lomaraha Calculator</h1>
+          <span class="save-badge"><span class="save-dot" aria-hidden="true"></span>Saved on this device</span>
+        </div>
+        <p class="tool-lead">
+          Estimate your accrued Finnish annual leave days (2 or 2.5 days/month), holiday pay (vuosilomapalkka), and optional 50% lomaraha bonus.
+        </p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn-ghost" id="resetBtn">Reset</button>
+      </div>
+    </header>
+
+    <div class="tool-layout">
+      <section class="panel" aria-label="Holiday pay parameters">
+        <h2 class="panel-title">Employment &amp; pay basis</h2>
+
+        <span class="field-label">Pay type</span>
+        <div class="seg-toggle">
+          <label class="seg-choice">
+            <input type="radio" name="payBasis" value="hourly" checked />
+            <span>Hourly wage</span>
+          </label>
+          <label class="seg-choice">
+            <input type="radio" name="payBasis" value="monthly" />
+            <span>Monthly salary</span>
+          </label>
+        </div>
+
+        <div id="hourlyGroup" class="field-grid">
+          <div class="field">
+            <label class="field-label" for="hourlyWage">Hourly rate (€)</label>
+            <span class="field-hint">Base hourly wage</span>
+            <input type="number" id="hourlyWage" min="0" step="0.5" value="20" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="dailyHours">Avg. daily hours</label>
+            <span class="field-hint">Standard full-time is 7.5–8h</span>
+            <input type="number" id="dailyHours" min="1" max="16" step="0.25" value="8" />
+          </div>
+        </div>
+
+        <div id="monthlyGroup" class="field" hidden>
+          <label class="field-label" for="monthlySalary">Monthly gross salary (€)</label>
+          <span class="field-hint">Divided by 25 for daily holiday pay</span>
+          <input type="number" id="monthlySalary" min="0" step="50" value="3200" />
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label class="field-label" for="accrualRate">Accrual rate</label>
+            <span class="field-hint">Per full credit month</span>
+            <select id="accrualRate">
+              <option value="2">2.0 days/mo (&lt; 1 year)</option>
+              <option value="2.5">2.5 days/mo (≥ 1 year)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="creditMonths">Credit months (1–12)</label>
+            <span class="field-hint">Apr 1 – Mar 31 holiday year</span>
+            <input type="number" id="creditMonths" min="0" max="12" step="1" value="12" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="taxRate">Estimated tax rate (%)</label>
+          <span class="field-hint">Used for net take-home estimate</span>
+          <input type="number" id="taxRate" min="0" max="60" step="0.5" value="20" />
+        </div>
+
+        <label class="check-row">
+          <input type="checkbox" id="includeLomaraha" checked />
+          <span>Include Lomaraha (50% holiday bonus, per collective agreement)</span>
+        </label>
+      </section>
+
+      <section class="panel" aria-label="Holiday pay results" aria-live="polite">
+        <div class="hero-result">
+          <p class="hero-label">Total gross holiday pay + lomaraha</p>
+          <p class="hero-value num" id="totalGrossVal">€0.00</p>
+          <div class="hero-sub-row">
+            <span class="num" id="totalNetLine">Est. net: €0.00</span>
+            <button type="button" class="btn-copy" id="copyBtn">Copy summary</button>
+          </div>
+        </div>
+
+        <dl class="metrics-grid">
+          <div class="metric-item">
+            <dt>Accrued holiday days</dt>
+            <dd class="num" id="daysVal">0 days</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Weeks of leave (6 days/wk)</dt>
+            <dd class="num" id="weeksVal">0.0 weeks</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Holiday pay (vuosilomapalkka)</dt>
+            <dd class="num" id="holidayPayVal">€0.00</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Holiday bonus (lomaraha)</dt>
+            <dd class="num" id="lomarahaVal">€0.00</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Daily holiday pay rate</dt>
+            <dd class="num" id="dailyRateVal">€0.00 / day</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Estimated tax</dt>
+            <dd class="num" id="taxVal">€0.00</dd>
+          </div>
+        </dl>
+
+        <p class="disclaimer">
+          In Finland, 6 holiday days equal 1 calendar week (Saturdays count as leave days). Lomaraha (50% of holiday pay) depends on your collective agreement (TES).
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><a href="../../">David's Tools</a> · Finnish Holiday Pay &amp; Lomaraha Calculator</span>
+      <span>Runs locally in your browser</span>
+    </div>
+  </footer>
+
+  <script type="module">
+    const STORAGE_KEY = 'tools_holiday_pay_v1';
+
+    export function computeHolidayPay({
+      payBasis,
+      hourlyWage,
+      dailyHours,
+      monthlySalary,
+      accrualRate,
+      creditMonths,
+      includeLomaraha,
+      taxRate,
+    }) {
+      const months = Math.min(12, Math.max(0, Math.round(Number(creditMonths) || 0)));
+      const rate = Number(accrualRate) === 2.5 ? 2.5 : 2.0;
+      const days = Math.ceil(months * rate);
+      const weeks = days / 6;
+
+      let dailyRate = 0;
+      if (payBasis === 'monthly') {
+        dailyRate = Math.max(0, Number(monthlySalary) || 0) / 25;
+      } else {
+        dailyRate = Math.max(0, Number(hourlyWage) || 0) * Math.max(0, Number(dailyHours) || 0);
+      }
+
+      const holidayPay = dailyRate * days;
+      const lomaraha = includeLomaraha ? holidayPay * 0.5 : 0;
+      const totalGross = holidayPay + lomaraha;
+      const taxPct = Math.min(100, Math.max(0, Number(taxRate) || 0));
+      const tax = totalGross * (taxPct / 100);
+      const totalNet = totalGross - tax;
+
+      return { days, weeks, dailyRate, holidayPay, lomaraha, totalGross, tax, totalNet };
+    }
+
+    const els = {
+      basisRadios: [...document.querySelectorAll('input[name="payBasis"]')],
+      hourlyGroup: document.getElementById('hourlyGroup'),
+      monthlyGroup: document.getElementById('monthlyGroup'),
+      hourlyWage: document.getElementById('hourlyWage'),
+      dailyHours: document.getElementById('dailyHours'),
+      monthlySalary: document.getElementById('monthlySalary'),
+      accrualRate: document.getElementById('accrualRate'),
+      creditMonths: document.getElementById('creditMonths'),
+      taxRate: document.getElementById('taxRate'),
+      includeLomaraha: document.getElementById('includeLomaraha'),
+      resetBtn: document.getElementById('resetBtn'),
+      copyBtn: document.getElementById('copyBtn'),
+      totalGrossVal: document.getElementById('totalGrossVal'),
+      totalNetLine: document.getElementById('totalNetLine'),
+      daysVal: document.getElementById('daysVal'),
+      weeksVal: document.getElementById('weeksVal'),
+      holidayPayVal: document.getElementById('holidayPayVal'),
+      lomarahaVal: document.getElementById('lomarahaVal'),
+      dailyRateVal: document.getElementById('dailyRateVal'),
+      taxVal: document.getElementById('taxVal'),
+    };
+
+    const fmtEur = (n) =>
+      `€${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+    const getBasis = () => els.basisRadios.find((r) => r.checked)?.value || 'hourly';
+    let last = null;
+
+    function save() {
+      try {
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            payBasis: getBasis(),
+            hourlyWage: els.hourlyWage.value,
+            dailyHours: els.dailyHours.value,
+            monthlySalary: els.monthlySalary.value,
+            accrualRate: els.accrualRate.value,
+            creditMonths: els.creditMonths.value,
+            taxRate: els.taxRate.value,
+            includeLomaraha: els.includeLomaraha.checked,
+          })
+        );
+      } catch {}
+    }
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        if (d.payBasis) {
+          els.basisRadios.forEach((r) => { r.checked = r.value === d.payBasis; });
+        }
+        ['hourlyWage', 'dailyHours', 'monthlySalary', 'accrualRate', 'creditMonths', 'taxRate'].forEach((k) => {
+          if (typeof d[k] === 'string') els[k].value = d[k];
+        });
+        if (typeof d.includeLomaraha === 'boolean') els.includeLomaraha.checked = d.includeLomaraha;
+      } catch {}
+    }
+
+    function render(persist = true) {
+      const basis = getBasis();
+      els.hourlyGroup.hidden = basis !== 'hourly';
+      els.monthlyGroup.hidden = basis !== 'monthly';
+      if (persist) save();
+
+      const res = computeHolidayPay({
+        payBasis: basis,
+        hourlyWage: parseFloat(els.hourlyWage.value),
+        dailyHours: parseFloat(els.dailyHours.value),
+        monthlySalary: parseFloat(els.monthlySalary.value),
+        accrualRate: parseFloat(els.accrualRate.value),
+        creditMonths: parseInt(els.creditMonths.value, 10),
+        includeLomaraha: els.includeLomaraha.checked,
+        taxRate: parseFloat(els.taxRate.value),
+      });
+      last = res;
+
+      els.totalGrossVal.textContent = fmtEur(res.totalGross);
+      els.totalNetLine.textContent = `Est. net after ${els.taxRate.value || 0}% tax: ${fmtEur(res.totalNet)}`;
+      els.daysVal.textContent = `${res.days} days`;
+      els.weeksVal.textContent = `${res.weeks.toFixed(1)} weeks`;
+      els.holidayPayVal.textContent = fmtEur(res.holidayPay);
+      els.lomarahaVal.textContent = fmtEur(res.lomaraha);
+      els.dailyRateVal.textContent = `${fmtEur(res.dailyRate)} / day`;
+      els.taxVal.textContent = fmtEur(res.tax);
+    }
+
+    els.basisRadios.forEach((r) => r.addEventListener('change', () => render(true)));
+    ['hourlyWage', 'dailyHours', 'monthlySalary', 'creditMonths', 'taxRate'].forEach((k) => {
+      els[k].addEventListener('input', () => render(true));
+    });
+    els.accrualRate.addEventListener('change', () => render(true));
+    els.includeLomaraha.addEventListener('change', () => render(true));
+
+    els.resetBtn.addEventListener('click', () => {
+      els.basisRadios[0].checked = true;
+      els.hourlyWage.value = '20';
+      els.dailyHours.value = '8';
+      els.monthlySalary.value = '3200';
+      els.accrualRate.value = '2';
+      els.creditMonths.value = '12';
+      els.taxRate.value = '20';
+      els.includeLomaraha.checked = true;
+      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      render(false);
+    });
+
+    els.copyBtn.addEventListener('click', async () => {
+      if (!last) return;
+      const text = [
+        `Finnish Holiday Pay: ${last.days} days (${last.weeks.toFixed(1)} wks)`,
+        `Vuosilomapalkka: ${fmtEur(last.holidayPay)} | Lomaraha: ${fmtEur(last.lomaraha)}`,
+        `Total gross: ${fmtEur(last.totalGross)} | Est. net: ${fmtEur(last.totalNet)}`,
+      ].join('\n');
+      try {
+        await navigator.clipboard.writeText(text);
+        els.copyBtn.textContent = 'Copied';
+        setTimeout(() => { els.copyBtn.textContent = 'Copy summary'; }, 1600);
+      } catch {}
+    });
+
+    load();
+    render(false);
+  </script>
+</body>
+</html>

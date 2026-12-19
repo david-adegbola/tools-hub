@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
+  <title>Per Diem &amp; Mileage Calculator (Päiväraha) — David's Tools</title>
+  <meta name="description" content="Calculate Finnish tax-free domestic daily allowances (päiväraha) and kilometer mileage reimbursements." />
+  <link rel="stylesheet" href="../../shared/tokens.css" />
+  <link rel="stylesheet" href="../../shared/tool.css" />
+</head>
+<body>
+  <a class="skip-link visually-hidden" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="../../">
+        <span class="brand-mark" aria-hidden="true">DT</span>
+        <span>David's Tools</span>
+      </a>
+      <nav class="topbar-nav" aria-label="Breadcrumb">
+        <a href="../../">← All tools</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container tool-main">
+    <header class="tool-header">
+      <div>
+        <p class="eyebrow">Finland · Work travel</p>
+        <div class="title-row">
+          <h1>Per Diem &amp; Mileage Calculator</h1>
+          <span class="save-badge"><span class="save-dot" aria-hidden="true"></span>Saved on this device</span>
+        </div>
+        <p class="tool-lead">
+          Calculate tax-free Finnish domestic daily allowances (kokopäiväraha / osapäiväraha) and kilometer reimbursements for site travel.
+        </p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn-ghost" id="resetBtn">Reset</button>
+      </div>
+    </header>
+
+    <div class="tool-layout">
+      <section class="panel" aria-label="Trip details">
+        <h2 class="panel-title">Trip &amp; distance</h2>
+
+        <div class="field-grid">
+          <div class="field">
+            <label class="field-label" for="fullDays">Full travel days (&gt;10h)</label>
+            <span class="field-hint">Kokopäiväraha days</span>
+            <input type="number" id="fullDays" min="0" step="1" value="5" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="partialDays">Partial days (&gt;6h)</label>
+            <span class="field-hint">Osapäiväraha days</span>
+            <input type="number" id="partialDays" min="0" step="1" value="1" />
+          </div>
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label class="field-label" for="distanceKm">Distance driven (km)</label>
+            <span class="field-hint">Total round-trip km</span>
+            <input type="number" id="distanceKm" min="0" step="1" value="240" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="passengers">Extra passengers</label>
+            <span class="field-hint">+€0.04/km per passenger</span>
+            <input type="number" id="passengers" min="0" max="8" step="1" value="0" />
+          </div>
+        </div>
+
+        <label class="check-row">
+          <input type="checkbox" id="freeMeals" />
+          <span>Employer provided free meals (50% reduction on per diem)</span>
+        </label>
+
+        <hr class="panel-divider" />
+        <p class="eyebrow">Editable Verohallinto rates (€)</p>
+        <div class="field-grid-3">
+          <div class="field">
+            <label class="field-label" for="fullRate">Full day (€)</label>
+            <input type="number" id="fullRate" min="0" step="1" value="54" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="partialRate">Partial (€)</label>
+            <input type="number" id="partialRate" min="0" step="1" value="25" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="kmRate">Per km (€)</label>
+            <input type="number" id="kmRate" min="0" step="0.01" value="0.55" />
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Reimbursement summary" aria-live="polite">
+        <div class="hero-result">
+          <p class="hero-label">Total tax-free reimbursement</p>
+          <p class="hero-value num" id="totalVal">€0.00</p>
+          <div class="hero-sub-row">
+            <span class="num" id="breakdownLine">Per diem €0.00 + Mileage €0.00</span>
+            <button type="button" class="btn-copy" id="copyBtn">Copy summary</button>
+          </div>
+        </div>
+
+        <dl class="metrics-grid">
+          <div class="metric-item">
+            <dt>Full-day allowance</dt>
+            <dd class="num" id="fullTotalVal">€0.00</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Partial-day allowance</dt>
+            <dd class="num" id="partialTotalVal">€0.00</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Total per diem</dt>
+            <dd class="num" id="perDiemVal">€0.00</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Mileage allowance</dt>
+            <dd class="num" id="mileageVal">€0.00</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Effective km rate</dt>
+            <dd class="num" id="effKmRateVal">€0.55 / km</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Free-meal adjustment</dt>
+            <dd class="num" id="mealAdjVal">None</dd>
+          </div>
+        </dl>
+
+        <p class="disclaimer">
+          Rates are editable so you can match the current year's Finnish Tax Administration (Verohallinto) decision. Domestic per diem requires travel over 15 km from your regular workplace or home.
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><a href="../../">David's Tools</a> · Per Diem &amp; Mileage Calculator</span>
+      <span>Runs locally in your browser</span>
+    </div>
+  </footer>
+
+  <script type="module">
+    const STORAGE_KEY = 'tools_per_diem_v1';
+
+    export function computePerDiem({
+      fullDays,
+      partialDays,
+      distanceKm,
+      passengers,
+      freeMeals,
+      fullRate,
+      partialRate,
+      kmRate,
+    }) {
+      const fDays = Math.max(0, Math.round(Number(fullDays) || 0));
+      const pDays = Math.max(0, Math.round(Number(partialDays) || 0));
+      const km = Math.max(0, Number(distanceKm) || 0);
+      const pax = Math.max(0, Math.round(Number(passengers) || 0));
+      const fRate = Math.max(0, Number(fullRate) || 0);
+      const pRate = Math.max(0, Number(partialRate) || 0);
+      const baseKm = Math.max(0, Number(kmRate) || 0);
+
+      const mealFactor = freeMeals ? 0.5 : 1;
+      const fullTotal = fDays * fRate * mealFactor;
+      const partialTotal = pDays * pRate * mealFactor;
+      const perDiemTotal = fullTotal + partialTotal;
+
+      const effectiveKmRate = baseKm + pax * 0.04;
+      const mileageTotal = km * effectiveKmRate;
+      const grandTotal = perDiemTotal + mileageTotal;
+
+      return { fullTotal, partialTotal, perDiemTotal, effectiveKmRate, mileageTotal, grandTotal };
+    }
+
+    const els = {
+      fullDays: document.getElementById('fullDays'),
+      partialDays: document.getElementById('partialDays'),
+      distanceKm: document.getElementById('distanceKm'),
+      passengers: document.getElementById('passengers'),
+      freeMeals: document.getElementById('freeMeals'),
+      fullRate: document.getElementById('fullRate'),
+      partialRate: document.getElementById('partialRate'),
+      kmRate: document.getElementById('kmRate'),
+      resetBtn: document.getElementById('resetBtn'),
+      copyBtn: document.getElementById('copyBtn'),
+      totalVal: document.getElementById('totalVal'),
+      breakdownLine: document.getElementById('breakdownLine'),
+      fullTotalVal: document.getElementById('fullTotalVal'),
+      partialTotalVal: document.getElementById('partialTotalVal'),
+      perDiemVal: document.getElementById('perDiemVal'),
+      mileageVal: document.getElementById('mileageVal'),
+      effKmRateVal: document.getElementById('effKmRateVal'),
+      mealAdjVal: document.getElementById('mealAdjVal'),
+    };
+
+    const fmtEur = (n) =>
+      `€${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+    let last = null;
+
+    function save() {
+      try {
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            fullDays: els.fullDays.value,
+            partialDays: els.partialDays.value,
+            distanceKm: els.distanceKm.value,
+            passengers: els.passengers.value,
+            freeMeals: els.freeMeals.checked,
+            fullRate: els.fullRate.value,
+            partialRate: els.partialRate.value,
+            kmRate: els.kmRate.value,
+          })
+        );
+      } catch {}
+    }
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        ['fullDays', 'partialDays', 'distanceKm', 'passengers', 'fullRate', 'partialRate', 'kmRate'].forEach((k) => {
+          if (typeof d[k] === 'string') els[k].value = d[k];
+        });
+        if (typeof d.freeMeals === 'boolean') els.freeMeals.checked = d.freeMeals;
+      } catch {}
+    }
+
+    function render(persist = true) {
+      if (persist) save();
+      const res = computePerDiem({
+        fullDays: parseInt(els.fullDays.value, 10),
+        partialDays: parseInt(els.partialDays.value, 10),
+        distanceKm: parseFloat(els.distanceKm.value),
+        passengers: parseInt(els.passengers.value, 10),
+        freeMeals: els.freeMeals.checked,
+        fullRate: parseFloat(els.fullRate.value),
+        partialRate: parseFloat(els.partialRate.value),
+        kmRate: parseFloat(els.kmRate.value),
+      });
+      last = res;
+
+      els.totalVal.textContent = fmtEur(res.grandTotal);
+      els.breakdownLine.textContent = `Per diem ${fmtEur(res.perDiemTotal)} + Mileage ${fmtEur(res.mileageTotal)}`;
+      els.fullTotalVal.textContent = fmtEur(res.fullTotal);
+      els.partialTotalVal.textContent = fmtEur(res.partialTotal);
+      els.perDiemVal.textContent = fmtEur(res.perDiemTotal);
+      els.mileageVal.textContent = fmtEur(res.mileageTotal);
+      els.effKmRateVal.textContent = `€${res.effectiveKmRate.toFixed(2)} / km`;
+      els.mealAdjVal.textContent = els.freeMeals.checked ? '−50% applied' : 'None';
+    }
+
+    ['fullDays', 'partialDays', 'distanceKm', 'passengers', 'fullRate', 'partialRate', 'kmRate'].forEach((k) => {
+      els[k].addEventListener('input', () => render(true));
+    });
+    els.freeMeals.addEventListener('change', () => render(true));
+
+    els.resetBtn.addEventListener('click', () => {
+      els.fullDays.value = '5';
+      els.partialDays.value = '1';
+      els.distanceKm.value = '240';
+      els.passengers.value = '0';
+      els.freeMeals.checked = false;
+      els.fullRate.value = '54';
+      els.partialRate.value = '25';
+      els.kmRate.value = '0.55';
+      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      render(false);
+    });
+
+    els.copyBtn.addEventListener('click', async () => {
+      if (!last) return;
+      const text = [
+        `Travel Reimbursement Summary: ${fmtEur(last.grandTotal)} (tax-free)`,
+        `Per diem: ${fmtEur(last.perDiemTotal)} (Full: ${fmtEur(last.fullTotal)}, Partial: ${fmtEur(last.partialTotal)})`,
+        `Mileage: ${els.distanceKm.value} km @ €${last.effectiveKmRate.toFixed(2)}/km = ${fmtEur(last.mileageTotal)}`,
+      ].join('\n');
+      try {
+        await navigator.clipboard.writeText(text);
+        els.copyBtn.textContent = 'Copied';
+        setTimeout(() => { els.copyBtn.textContent = 'Copy summary'; }, 1600);
+      } catch {}
+    });
+
+    load();
+    render(false);
+  </script>
+</body>
+</html>

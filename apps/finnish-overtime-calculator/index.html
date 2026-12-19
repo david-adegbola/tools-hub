@@ -1,0 +1,2138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
+  <title>Finnish Income &amp; Overtime Calculator</title>
+  <meta name="description" content="Self-contained Finnish income and overtime pay calculator with weekday, Saturday, and Sunday/holiday tiers, local persistence, and JSON/CSV export." />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap');
+
+    :root {
+      --bg: #f2f4f8;
+      --surface: #ffffff;
+      --surface-2: #f8fafd;
+      --surface-subtle: #e8ecf3;
+      --border: #d5dce6;
+      --border-strong: #76859b;
+      --text: #111827;
+      --muted: #4b5563;
+      --soft: #6b7280;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-bg: #eff6ff;
+      --accent-border: #bfdbfe;
+      --profit: #0f766e;
+      --profit-bg: #f0fdfa;
+      --profit-border: #99f6e4;
+      --blue: #1d4ed8;
+      --blue-bg: #eff6ff;
+      --amber: #b45309;
+      --amber-bg: #fffbeb;
+      --amber-border: #fde68a;
+      --purple: #6d28d9;
+      --purple-bg: #f5f3ff;
+      --purple-border: #ddd6fe;
+      --danger: #be123c;
+      --danger-hover: #9f1239;
+      --danger-bg: #fff1f2;
+      --danger-border: #fecdd3;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.05);
+      --shadow-md: 0 4px 16px rgba(17, 24, 39, 0.07);
+      --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      color-scheme: light;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--text);
+      background-color: var(--bg);
+      background-image: radial-gradient(rgba(29, 78, 216, 0.06) 1px, transparent 1px);
+      background-size: 24px 24px;
+      min-height: 100dvh;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    h1, h2, h3 {
+      font-family: var(--font-display);
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+    }
+
+    .skip-link:focus-visible {
+      position: fixed;
+      top: 12px;
+      inset-inline-start: 12px;
+      z-index: 100;
+      background: var(--text);
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .num, .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Sticky hub-matched top bar */
+    .site-topbar {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .site-topbar-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 18px;
+      min-height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.05rem;
+      text-decoration: none;
+    }
+
+    .brand:hover {
+      color: var(--accent);
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: var(--text);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .back-link {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .back-link:hover {
+      color: var(--text);
+    }
+
+    .app {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 28px 18px 48px;
+    }
+
+    /* Page header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 18px;
+      margin-bottom: 22px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .title-wrap h1 {
+      margin: 0;
+      font-size: clamp(1.55rem, 3vw, 2.1rem);
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .save-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--profit);
+      background: var(--profit-bg);
+      border: 1px solid var(--profit-border);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .save-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--profit);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    button, .btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      padding: 7px 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-subtle);
+      border-color: var(--border-strong);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border: 1px solid var(--accent);
+      padding: 10px 16px;
+      font-weight: 700;
+      width: 100%;
+      border-radius: var(--radius-md);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-danger-ghost {
+      background: var(--surface);
+      color: var(--danger);
+      border: 1px solid var(--danger-border);
+      padding: 6px 11px;
+      font-size: 12px;
+    }
+
+    .btn-danger-ghost:hover:not(:disabled) {
+      background: var(--danger-bg);
+      border-color: var(--danger);
+    }
+
+    .btn-danger-ghost:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #ffffff;
+      border: 1px solid var(--danger);
+      padding: 8px 14px;
+    }
+
+    .btn-danger:hover {
+      background: var(--danger-hover);
+    }
+
+    /* Period filter bar + 4-card summary row */
+    .summary-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .summary-header h2 {
+      margin: 0;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .filter-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .filter-wrap select {
+      width: auto;
+      min-width: 155px;
+    }
+
+    .filter-wrap button {
+      white-space: nowrap;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    @media (max-width: 960px) {
+      .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 540px) {
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stat-card.highlight {
+      border-color: var(--profit-border);
+      background: var(--profit-bg);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-size: 26px;
+      font-weight: 600;
+      line-height: 1.15;
+      color: var(--text);
+    }
+
+    .stat-card.highlight .stat-value {
+      color: var(--profit);
+    }
+
+    .stat-sub {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    /* Two-column workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(300px, 376px) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      min-width: 0;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-head h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .card-meta {
+      font-size: 12px;
+      color: var(--soft);
+    }
+
+    /* Forms */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 12px;
+      align-items: end;
+      margin-bottom: 12px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1fr);
+      gap: 10px;
+      align-items: end;
+    }
+
+    .grid-clock {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 92px;
+      gap: 10px;
+      align-items: end;
+      margin-bottom: 10px;
+    }
+
+    .grid-2 .field,
+    .grid-3 .field,
+    .grid-clock .field {
+      margin-bottom: 0;
+    }
+
+    @media (max-width: 480px) {
+      .grid-2, .grid-3, .grid-clock {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 12px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    input, select {
+      width: 100%;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 16px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input[type="number"], input[type="date"], input[type="time"] {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input:focus-visible, select:focus-visible {
+      border-color: var(--accent);
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .field-error {
+      font-size: 12px;
+      color: var(--danger);
+      font-weight: 500;
+      margin-top: 2px;
+      display: none;
+    }
+
+    .field-error.visible {
+      display: block;
+    }
+
+    .time-meta {
+      display: block;
+      font-size: 11px;
+      color: var(--soft);
+      white-space: nowrap;
+      margin-top: 2px;
+    }
+
+    .sub-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .link-btn {
+      background: transparent;
+      border: 0;
+      color: var(--accent);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 4px;
+    }
+
+    .link-btn:hover {
+      text-decoration: underline;
+    }
+
+    .quick-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 0 0 12px;
+    }
+
+    .chip {
+      background: var(--surface-subtle);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      min-height: 36px;
+      padding: 6px 11px;
+      font-size: 12.5px;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+    }
+
+    @media (pointer: coarse) {
+      .chip, .btn-icon-del {
+        min-height: 44px;
+      }
+    }
+
+    @media (hover: hover) {
+      .chip:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+    }
+
+    .chip-accent {
+      border-color: var(--accent-border);
+      color: var(--accent);
+      background: var(--accent-bg);
+    }
+
+    /* Live Shift Preview */
+    .preview-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin: 12px 0 14px;
+    }
+
+    .preview-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .preview-top strong {
+      color: var(--text);
+    }
+
+    .preview-tiers {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .tier-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--soft);
+    }
+
+    .tier-pill.active-100 { color: var(--text); border-color: var(--border-strong); background: var(--surface); }
+    .tier-pill.active-150 { color: var(--amber); border-color: var(--amber-border); background: var(--amber-bg); }
+    .tier-pill.active-200 { color: var(--purple); border-color: var(--purple-border); background: var(--purple-bg); }
+
+    .preview-pay {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .preview-net {
+      color: var(--profit);
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    /* Rules reference card */
+    .rules-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 680px) {
+      .rules-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .rule-tile {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 12px;
+    }
+
+    .rule-tile-title {
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .rule-tile ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .rule-tile li span {
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-weight: 600;
+    }
+
+    /* Day Type Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .badge-weekday {
+      color: var(--blue);
+      background: var(--blue-bg);
+      border: 1px solid var(--accent-border);
+    }
+
+    .badge-saturday {
+      color: var(--amber);
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+    }
+
+    .badge-sunday {
+      color: var(--purple);
+      background: var(--purple-bg);
+      border: 1px solid var(--purple-border);
+    }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+      max-width: 100%;
+      margin: 0 -18px;
+      padding: 0 18px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--soft);
+      padding: 8px 7px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 9px 7px;
+      border-bottom: 1px solid var(--surface-subtle);
+      vertical-align: middle;
+    }
+
+    td:first-child {
+      white-space: nowrap;
+    }
+
+    tbody tr:hover {
+      background: var(--surface-2);
+    }
+
+    .text-right {
+      text-align: right;
+    }
+
+    .note-cell {
+      color: var(--muted);
+      max-width: 220px;
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+
+    .split-cell {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .net-cell {
+      color: var(--profit);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .btn-icon-del {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      min-height: 36px;
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: var(--radius-sm);
+    }
+
+    @media (hover: hover) {
+      .btn-icon-del:hover {
+        color: var(--danger);
+        background: var(--danger-bg);
+        border-color: var(--danger-border);
+      }
+    }
+
+    .empty-log {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+    }
+
+    .empty-log p {
+      margin: 0 0 6px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      inset-inline-end: 20px;
+      background: var(--text);
+      color: #ffffff;
+      border: 1px solid var(--text);
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .toast.is-error {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #ffffff;
+    }
+
+    .toast-dismiss {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 3px 8px;
+      font-size: 12px;
+      border-radius: 4px;
+    }
+
+    .toast-dismiss:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* Confirmation Modal */
+    dialog.modal {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      max-width: 420px;
+      width: calc(100% - 2rem);
+      box-shadow: 0 20px 50px rgba(17, 24, 39, 0.22);
+    }
+
+    dialog.modal::backdrop {
+      background: rgba(17, 24, 39, 0.45);
+      backdrop-filter: blur(2px);
+    }
+
+    .modal h3 {
+      margin: 0 0 8px;
+      font-size: 17px;
+    }
+
+    .modal p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .visually-hidden:where(:not(:focus-visible, :active)) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link visually-hidden" href="#main">Skip to content</a>
+  <header class="site-topbar">
+    <div class="site-topbar-inner">
+      <a class="brand" href="../../">
+        <span class="brand-mark" aria-hidden="true">DT</span>
+        <span>David's Tools</span>
+      </a>
+      <a class="back-link" href="../../">← All tools</a>
+    </div>
+  </header>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="eyebrow">Finance calculator</span>
+        <div class="title-row">
+          <div class="title-wrap">
+            <h1>Finnish Income &amp; Overtime Calculator</h1>
+          </div>
+          <span class="save-badge" id="saveBadge" aria-live="polite">
+            <span class="save-dot" aria-hidden="true"></span>
+            <span id="saveStatusText">Saved on this device</span>
+          </span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn-secondary" id="exportJsonBtn">Export JSON</button>
+        <button type="button" class="btn-secondary" id="importJsonBtn">Import JSON</button>
+        <input type="file" id="importFileInput" accept="application/json,.json" class="visually-hidden" />
+        <button type="button" class="btn-secondary" id="exportCsvBtn">Export CSV</button>
+      </div>
+    </header>
+
+    <section aria-label="Earnings summary">
+      <div class="summary-header">
+        <h2>Period summary</h2>
+        <div class="filter-wrap">
+          <label for="monthFilter">Period:</label>
+          <select id="monthFilter" aria-label="Filter shifts by month"></select>
+          <button type="button" class="btn-secondary" id="copyPeriodSummaryBtn">Copy summary</button>
+        </div>
+      </div>
+
+      <div class="summary-grid">
+        <article class="stat-card highlight">
+          <span class="stat-label">Net Pay</span>
+          <span class="stat-value num" id="sumNet">€0.00</span>
+          <span class="stat-sub tabular" id="sumNetSub">0 shifts in view</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Gross Pay</span>
+          <span class="stat-value num" id="sumGross">€0.00</span>
+          <span class="stat-sub num" id="sumGrossBreakdown">100%: €0 · 150%: €0 · 200%: €0</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Taxes Deducted</span>
+          <span class="stat-value num" id="sumTax">€0.00</span>
+          <span class="stat-sub tabular" id="sumTaxSub">Rate: 20.0%</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Total Time</span>
+          <span class="stat-value num" id="sumTime">0h 0m</span>
+          <span class="stat-sub num" id="sumTimeBreakdown">100%: 0h · 150%: 0h · 200%: 0h</span>
+        </article>
+      </div>
+    </section>
+
+    <main id="main" class="workspace">
+      <!-- Left Column: Settings & Shift Logger -->
+      <div class="stack">
+        <section class="card" aria-label="Pay and tax settings">
+          <div class="card-head">
+            <h2>Pay &amp; Tax Settings</h2>
+            <span class="card-meta">Auto-recalculates all shifts</span>
+          </div>
+          <div class="grid-3">
+            <div class="field">
+              <label for="currencySelect">Currency</label>
+              <select id="currencySelect">
+                <option value="€">€ EUR</option>
+                <option value="$">$ USD</option>
+                <option value="£">£ GBP</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="hourlyRateInput">Hourly rate</label>
+              <input type="number" id="hourlyRateInput" min="0" step="0.01" value="20.00" />
+            </div>
+            <div class="field">
+              <label for="taxPercentInput">Tax (%)</label>
+              <input type="number" id="taxPercentInput" min="0" max="100" step="0.1" value="20" />
+            </div>
+          </div>
+        </section>
+
+        <section class="card" aria-label="Log a work shift">
+          <div class="card-head">
+            <h2>Log Shift</h2>
+            <span class="card-meta" id="detectedDayLabel">Auto-detected from date</span>
+          </div>
+          <form id="shiftForm" novalidate>
+            <div class="grid-2">
+              <div class="field">
+                <label for="shiftDate">Date</label>
+                <input type="date" id="shiftDate" required />
+              </div>
+              <div class="field">
+                <label for="dayTypeSelect">Day Type</label>
+                <select id="dayTypeSelect">
+                  <option value="weekday">Weekday (Mon–Fri)</option>
+                  <option value="saturday">Saturday (150% / 200% &gt;8h)</option>
+                  <option value="sunday">Sunday / Holiday (200%)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="sub-label-row">
+              <span>Clock in / out &amp; unpaid break (never paid)</span>
+              <button type="button" class="link-btn" id="clearTimesBtn">Clear times</button>
+            </div>
+            <div class="grid-clock">
+              <div class="field">
+                <label for="clockInInput">Clock in</label>
+                <input type="time" id="clockInInput" />
+              </div>
+              <div class="field">
+                <label for="clockOutInput">Clock out</label>
+                <input type="time" id="clockOutInput" />
+              </div>
+              <div class="field">
+                <label for="breakMinutesInput">Unpaid break</label>
+                <input type="number" id="breakMinutesInput" min="0" max="480" step="5" value="0" aria-label="Unpaid break in minutes" />
+              </div>
+            </div>
+
+            <div class="quick-row" role="group" aria-label="Quick break presets">
+              <button type="button" class="chip" data-break="0">0m break</button>
+              <button type="button" class="chip" data-break="30">30m</button>
+              <button type="button" class="chip" data-break="45">45m</button>
+              <button type="button" class="chip" data-break="60">60m</button>
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label for="shiftHours">Hours (0–24)</label>
+                <input type="number" id="shiftHours" min="0" max="24" step="1" value="8" required />
+              </div>
+              <div class="field">
+                <label for="shiftMinutes">Minutes (0–59)</label>
+                <input type="number" id="shiftMinutes" min="0" max="59" step="1" value="0" required />
+              </div>
+            </div>
+
+            <div class="quick-row" role="group" aria-label="Quick duration presets">
+              <button type="button" class="chip" data-hours="8">8h</button>
+              <button type="button" class="chip" data-hours="10">10h</button>
+              <button type="button" class="chip" data-hours="12">12h</button>
+              <button type="button" class="chip chip-accent" id="add30mBtn">+30m</button>
+            </div>
+
+            <div class="field-error" id="durationError" role="alert">
+              Duration must be greater than 0 minutes (max 24h 0m).
+            </div>
+
+            <div class="field">
+              <label for="shiftNote">Note (optional)</label>
+              <input type="text" id="shiftNote" maxlength="120" placeholder="e.g. Site shift, public holiday, night cover" />
+            </div>
+
+            <div class="preview-box" aria-live="polite">
+              <div class="preview-top">
+                <span id="previewLabel">Paid shift preview</span>
+                <strong class="num" id="previewDuration">8h 0m</strong>
+              </div>
+              <div class="preview-tiers">
+                <span class="tier-pill" id="previewT100">100%: 0h</span>
+                <span class="tier-pill" id="previewT150">150%: 0h</span>
+                <span class="tier-pill" id="previewT200">200%: 0h</span>
+              </div>
+              <div class="preview-pay">
+                <span class="num" id="previewGross">Gross: €0.00</span>
+                <span class="preview-net num" id="previewNet">Net: €0.00</span>
+              </div>
+            </div>
+
+            <button type="submit" class="btn-primary">Add shift</button>
+          </form>
+        </section>
+      </div>
+
+      <!-- Right Column: Rules Reference & Shift Log -->
+      <div class="stack">
+        <section class="card" aria-label="Finnish overtime rules reference">
+          <div class="card-head">
+            <h2>Finnish Overtime Rules</h2>
+            <span class="card-meta">Applied automatically by day type</span>
+          </div>
+          <div class="rules-grid">
+            <div class="rule-tile">
+              <div class="rule-tile-title"><span class="badge badge-weekday">Weekday</span></div>
+              <ul>
+                <li>0–8h → <span>100% (1.0×)</span></li>
+                <li>8–10h → <span>150% (1.5×)</span></li>
+                <li>&gt;10h → <span>200% (2.0×)</span></li>
+              </ul>
+            </div>
+            <div class="rule-tile">
+              <div class="rule-tile-title"><span class="badge badge-saturday">Saturday</span></div>
+              <ul>
+                <li>0–8h → <span>150% (1.5×)</span></li>
+                <li>&gt;8h → <span>200% (2.0×)</span></li>
+              </ul>
+            </div>
+            <div class="rule-tile">
+              <div class="rule-tile-title"><span class="badge badge-sunday">Sunday / Holiday</span></div>
+              <ul>
+                <li>All hours → <span>200% (2.0×)</span></li>
+              </ul>
+            </div>
+          </div>
+          <p class="card-meta" style="margin:10px 0 0;">Unpaid break time is always deducted before calculating paid hours and overtime tiers.</p>
+        </section>
+
+        <section class="card" aria-label="Shift log">
+          <div class="card-head">
+            <div>
+              <h2>Shift Log</h2>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="card-meta num" id="logCountLabel">0 shifts</span>
+              <button type="button" class="btn-danger-ghost" id="clearAllBtn">Clear all</button>
+            </div>
+          </div>
+
+          <div class="table-wrap" id="tableWrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Day Type</th>
+                  <th>Note</th>
+                  <th class="text-right">Duration</th>
+                  <th title="100% / 150% / 200% hours">Split</th>
+                  <th class="text-right">Gross</th>
+                  <th class="text-right">Net</th>
+                  <th class="text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="shiftTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="empty-log" id="emptyLog" hidden>
+            <p><strong>No shifts logged for this period.</strong></p>
+            <p>Add your first shift on the left or import a JSON backup.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <dialog class="modal" id="confirmModal" aria-labelledby="modalTitle" aria-describedby="modalMessage">
+    <h3 id="modalTitle">Confirm action</h3>
+    <p id="modalMessage">Are you sure?</p>
+    <div class="modal-actions" id="modalActions"></div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEYS = {
+        settings: 'fi_overtime_settings_v1',
+        shifts: 'fi_overtime_shifts_v1',
+      };
+
+      const DEFAULT_SETTINGS = {
+        currency: '€',
+        hourlyRate: 20,
+        taxPercent: 20,
+      };
+
+      /**
+       * Pure Finnish overtime calculation engine.
+       * @param {number} totalHours - Decimal hours (hours + minutes / 60)
+       * @param {'weekday'|'saturday'|'sunday'} dayType
+       * @param {number} hourlyRate
+       * @param {number} taxPercent
+       */
+      function calculateFinnishShift(totalHours, dayType, hourlyRate, taxPercent) {
+        const hrs = Math.max(0, Number(totalHours) || 0);
+        const rate = Math.max(0, Number(hourlyRate) || 0);
+        const taxPct = Math.min(100, Math.max(0, Number(taxPercent) || 0));
+
+        let h100 = 0;
+        let h150 = 0;
+        let h200 = 0;
+
+        if (dayType === 'saturday') {
+          h150 = Math.min(hrs, 8);
+          h200 = Math.max(hrs - 8, 0);
+        } else if (dayType === 'sunday') {
+          h200 = hrs;
+        } else {
+          h100 = Math.min(hrs, 8);
+          h150 = Math.min(Math.max(hrs - 8, 0), 2);
+          h200 = Math.max(hrs - 10, 0);
+        }
+
+        const pay100 = h100 * rate * 1.0;
+        const pay150 = h150 * rate * 1.5;
+        const pay200 = h200 * rate * 2.0;
+        const gross = pay100 + pay150 + pay200;
+        const tax = gross * (taxPct / 100);
+        const net = gross - tax;
+
+        return { h100, h150, h200, pay100, pay150, pay200, gross, tax, net };
+      }
+
+      /**
+       * Pure clock-in / clock-out duration helper (supports overnight shifts + unpaid breaks).
+       * @param {string} clockIn - "HH:MM"
+       * @param {string} clockOut - "HH:MM"
+       * @param {number} breakMinutes
+       */
+      function calculateClockedMinutes(clockIn, clockOut, breakMinutes = 0) {
+        if (!/^\d{2}:\d{2}$/.test(clockIn || '') || !/^\d{2}:\d{2}$/.test(clockOut || '')) {
+          return null;
+        }
+        const [h1, m1] = clockIn.split(':').map(Number);
+        const [h2, m2] = clockOut.split(':').map(Number);
+        const startMin = h1 * 60 + m1;
+        let endMin = h2 * 60 + m2;
+        const overnight = endMin <= startMin;
+        if (overnight) endMin += 24 * 60;
+        const rawMinutes = endMin - startMin;
+        const brk = Math.max(0, Math.round(Number(breakMinutes) || 0));
+        const workedMinutes = rawMinutes - brk;
+        return {
+          rawMinutes,
+          breakMinutes: brk,
+          workedMinutes,
+          overnight,
+          hours: Math.floor(Math.max(0, workedMinutes) / 60),
+          minutes: Math.max(0, workedMinutes) % 60,
+        };
+      }
+
+      // Expose pure functions on window for easy inspection/testing
+      window.calculateFinnishShift = calculateFinnishShift;
+      window.calculateClockedMinutes = calculateClockedMinutes;
+
+      // State
+      let settings = loadSettings();
+      let shifts = loadShifts();
+      let activeMonth = 'all';
+
+      // Elements
+      const saveStatusText = document.getElementById('saveStatusText');
+      const monthFilter = document.getElementById('monthFilter');
+
+      const sumNet = document.getElementById('sumNet');
+      const sumNetSub = document.getElementById('sumNetSub');
+      const sumGross = document.getElementById('sumGross');
+      const sumGrossBreakdown = document.getElementById('sumGrossBreakdown');
+      const sumTax = document.getElementById('sumTax');
+      const sumTaxSub = document.getElementById('sumTaxSub');
+      const sumTime = document.getElementById('sumTime');
+      const sumTimeBreakdown = document.getElementById('sumTimeBreakdown');
+
+      const currencySelect = document.getElementById('currencySelect');
+      const hourlyRateInput = document.getElementById('hourlyRateInput');
+      const taxPercentInput = document.getElementById('taxPercentInput');
+
+      const shiftForm = document.getElementById('shiftForm');
+      const shiftDateInput = document.getElementById('shiftDate');
+      const dayTypeSelect = document.getElementById('dayTypeSelect');
+      const detectedDayLabel = document.getElementById('detectedDayLabel');
+      const clockInInput = document.getElementById('clockInInput');
+      const clockOutInput = document.getElementById('clockOutInput');
+      const breakMinutesInput = document.getElementById('breakMinutesInput');
+      const clearTimesBtn = document.getElementById('clearTimesBtn');
+      const shiftHoursInput = document.getElementById('shiftHours');
+      const shiftMinutesInput = document.getElementById('shiftMinutes');
+      const shiftNoteInput = document.getElementById('shiftNote');
+      const durationError = document.getElementById('durationError');
+      const add30mBtn = document.getElementById('add30mBtn');
+
+      const previewLabel = document.getElementById('previewLabel');
+      const previewDuration = document.getElementById('previewDuration');
+      const previewT100 = document.getElementById('previewT100');
+      const previewT150 = document.getElementById('previewT150');
+      const previewT200 = document.getElementById('previewT200');
+      const previewGross = document.getElementById('previewGross');
+      const previewNet = document.getElementById('previewNet');
+
+      const tableWrap = document.getElementById('tableWrap');
+      const shiftTableBody = document.getElementById('shiftTableBody');
+      const emptyLog = document.getElementById('emptyLog');
+      const logCountLabel = document.getElementById('logCountLabel');
+      const clearAllBtn = document.getElementById('clearAllBtn');
+
+      const exportJsonBtn = document.getElementById('exportJsonBtn');
+      const importJsonBtn = document.getElementById('importJsonBtn');
+      const importFileInput = document.getElementById('importFileInput');
+      const exportCsvBtn = document.getElementById('exportCsvBtn');
+      const copyPeriodSummaryBtn = document.getElementById('copyPeriodSummaryBtn');
+
+      const confirmModal = document.getElementById('confirmModal');
+      const modalTitle = document.getElementById('modalTitle');
+      const modalMessage = document.getElementById('modalMessage');
+      const modalActions = document.getElementById('modalActions');
+      const toastEl = document.getElementById('toast');
+
+      let toastTimer = null;
+
+      // Helpers
+      function loadSettings() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.settings);
+          if (!raw) return { ...DEFAULT_SETTINGS };
+          const parsed = JSON.parse(raw);
+          return {
+            currency: ['€', '$', '£'].includes(parsed.currency) ? parsed.currency : '€',
+            hourlyRate: Number.isFinite(Number(parsed.hourlyRate)) ? Math.max(0, Number(parsed.hourlyRate)) : 20,
+            taxPercent: Number.isFinite(Number(parsed.taxPercent)) ? Math.min(100, Math.max(0, Number(parsed.taxPercent))) : 20,
+          };
+        } catch {
+          return { ...DEFAULT_SETTINGS };
+        }
+      }
+
+      function loadShifts() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.shifts);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return [];
+          return parsed.filter(isValidShiftRecord).map(normalizeShift);
+        } catch {
+          return [];
+        }
+      }
+
+      function isValidShiftRecord(item) {
+        if (!item || typeof item !== 'object') return false;
+        if (typeof item.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(item.date)) return false;
+        if (!['weekday', 'saturday', 'sunday'].includes(item.dayType)) return false;
+        const hrs = Number(item.hours);
+        const mins = Number(item.minutes);
+        if (!Number.isInteger(hrs) || !Number.isInteger(mins)) return false;
+        const total = hrs * 60 + mins;
+        return total > 0 && total <= 24 * 60 && mins >= 0 && mins <= 59;
+      }
+
+      function normalizeShift(item) {
+        const hours = Number(item.hours);
+        const minutes = Number(item.minutes);
+        const clockIn = typeof item.clockIn === 'string' && /^\d{2}:\d{2}$/.test(item.clockIn) ? item.clockIn : '';
+        const clockOut = typeof item.clockOut === 'string' && /^\d{2}:\d{2}$/.test(item.clockOut) ? item.clockOut : '';
+        const breakMinutes = Number.isFinite(Number(item.breakMinutes)) && Number(item.breakMinutes) >= 0
+          ? Math.round(Number(item.breakMinutes))
+          : 0;
+        return {
+          id: typeof item.id === 'string' && item.id ? item.id : createId(),
+          date: item.date,
+          dayType: item.dayType,
+          hours,
+          minutes,
+          totalMinutes: hours * 60 + minutes,
+          clockIn,
+          clockOut,
+          breakMinutes,
+          note: typeof item.note === 'string' ? item.note.slice(0, 120) : '',
+        };
+      }
+
+      function createId() {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+          return window.crypto.randomUUID();
+        }
+        return `shift_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+      }
+
+      function saveAll() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings));
+          localStorage.setItem(STORAGE_KEYS.shifts, JSON.stringify(shifts));
+          saveStatusText.textContent = 'Saved on this device';
+        } catch {
+          saveStatusText.textContent = 'Storage unavailable';
+        }
+      }
+
+      function showToast(message, isError = false) {
+        toastEl.replaceChildren();
+        const span = document.createElement('span');
+        span.textContent = message;
+        toastEl.append(span);
+        toastEl.classList.toggle('is-error', isError);
+        toastEl.setAttribute('role', isError ? 'alert' : 'status');
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        if (isError) {
+          const dismissBtn = document.createElement('button');
+          dismissBtn.type = 'button';
+          dismissBtn.className = 'toast-dismiss';
+          dismissBtn.textContent = 'Dismiss';
+          dismissBtn.addEventListener('click', () => toastEl.classList.remove('show'));
+          toastEl.append(dismissBtn);
+        } else {
+          toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200);
+        }
+      }
+
+      function parseLocalDate(isoStr) {
+        const [y, m, d] = isoStr.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function getTodayISO() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function detectDayType(isoStr) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return 'weekday';
+        const day = parseLocalDate(isoStr).getDay(); // 0=Sun, 6=Sat
+        if (day === 0) return 'sunday';
+        if (day === 6) return 'saturday';
+        return 'weekday';
+      }
+
+      function formatMonthLabel(ym) {
+        const [y, m] = ym.split('-').map(Number);
+        const dt = new Date(y, m - 1, 1);
+        return dt.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+      }
+
+      function formatCurrency(amount) {
+        return `${settings.currency}${amount.toLocaleString('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}`;
+      }
+
+      function formatCurrencyCompact(amount) {
+        return `${settings.currency}${amount.toFixed(2)}`;
+      }
+
+      function formatDuration(totalMinutes) {
+        const mins = Math.round(totalMinutes);
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        return `${h}h ${m}m`;
+      }
+
+      function formatDecHours(h) {
+        if (h === 0) return '0h';
+        const rounded = Math.round(h * 100) / 100;
+        return `${rounded}h`;
+      }
+
+      function getFilteredShifts() {
+        const list = activeMonth === 'all'
+          ? [...shifts]
+          : shifts.filter((s) => s.date.slice(0, 7) === activeMonth);
+        return list.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+      }
+
+      function renderMonthFilter() {
+        const months = Array.from(new Set(shifts.map((s) => s.date.slice(0, 7)))).sort().reverse();
+        if (activeMonth !== 'all' && !months.includes(activeMonth)) {
+          activeMonth = 'all';
+        }
+        monthFilter.replaceChildren();
+        const allOpt = document.createElement('option');
+        allOpt.value = 'all';
+        allOpt.textContent = `All Shifts (${shifts.length})`;
+        monthFilter.append(allOpt);
+
+        months.forEach((ym) => {
+          const count = shifts.filter((s) => s.date.slice(0, 7) === ym).length;
+          const opt = document.createElement('option');
+          opt.value = ym;
+          opt.textContent = `${formatMonthLabel(ym)} (${count})`;
+          monthFilter.append(opt);
+        });
+        monthFilter.value = activeMonth;
+      }
+
+      function getPreviewInput() {
+        const hours = parseInt(shiftHoursInput.value, 10);
+        const minutes = parseInt(shiftMinutesInput.value, 10);
+        const valid =
+          Number.isInteger(hours) &&
+          Number.isInteger(minutes) &&
+          hours >= 0 &&
+          hours <= 24 &&
+          minutes >= 0 &&
+          minutes <= 59 &&
+          hours * 60 + minutes > 0 &&
+          hours * 60 + minutes <= 24 * 60;
+        return {
+          valid,
+          hours: Number.isInteger(hours) ? hours : 0,
+          minutes: Number.isInteger(minutes) ? minutes : 0,
+          dayType: dayTypeSelect.value,
+        };
+      }
+
+      function renderPreview() {
+        const { valid, hours, minutes, dayType } = getPreviewInput();
+        durationError.classList.toggle('visible', !valid);
+
+        if (!valid) {
+          previewDuration.textContent = '0h 0m';
+          previewT100.textContent = '100%: 0h';
+          previewT150.textContent = '150%: 0h';
+          previewT200.textContent = '200%: 0h';
+          previewT100.className = 'tier-pill';
+          previewT150.className = 'tier-pill';
+          previewT200.className = 'tier-pill';
+          previewGross.textContent = `Gross: ${formatCurrency(0)}`;
+          previewNet.textContent = `Net: ${formatCurrency(0)}`;
+          return;
+        }
+
+        const totalMinutes = hours * 60 + minutes;
+        const calc = calculateFinnishShift(totalMinutes / 60, dayType, settings.hourlyRate, settings.taxPercent);
+        const brk = parseInt(breakMinutesInput.value, 10) || 0;
+        const hasClock = Boolean(clockInInput.value && clockOutInput.value);
+
+        previewLabel.textContent = hasClock && brk > 0
+          ? `Paid shift (${brk}m unpaid break deducted)`
+          : 'Paid shift preview';
+        previewDuration.textContent = formatDuration(totalMinutes);
+        previewT100.textContent = `100%: ${formatDecHours(calc.h100)}`;
+        previewT150.textContent = `150%: ${formatDecHours(calc.h150)}`;
+        previewT200.textContent = `200%: ${formatDecHours(calc.h200)}`;
+        previewT100.className = `tier-pill${calc.h100 > 0 ? ' active-100' : ''}`;
+        previewT150.className = `tier-pill${calc.h150 > 0 ? ' active-150' : ''}`;
+        previewT200.className = `tier-pill${calc.h200 > 0 ? ' active-200' : ''}`;
+        previewGross.textContent = `Gross: ${formatCurrency(calc.gross)}`;
+        previewNet.textContent = `Net: ${formatCurrency(calc.net)}`;
+      }
+
+      function dayTypeBadgeInfo(dayType) {
+        if (dayType === 'saturday') return { label: 'Saturday', cls: 'badge-saturday' };
+        if (dayType === 'sunday') return { label: 'Sunday / Holiday', cls: 'badge-sunday' };
+        return { label: 'Weekday', cls: 'badge-weekday' };
+      }
+
+      function renderSummaryAndTable() {
+        renderMonthFilter();
+        const visible = getFilteredShifts();
+
+        let totalMinutes = 0;
+        let sumH100 = 0, sumH150 = 0, sumH200 = 0;
+        let sumP100 = 0, sumP150 = 0, sumP200 = 0;
+        let totalGross = 0, totalTax = 0, totalNet = 0;
+
+        shiftTableBody.replaceChildren();
+
+        visible.forEach((shift) => {
+          const totalMins = shift.hours * 60 + shift.minutes;
+          const calc = calculateFinnishShift(totalMins / 60, shift.dayType, settings.hourlyRate, settings.taxPercent);
+
+          totalMinutes += totalMins;
+          sumH100 += calc.h100;
+          sumH150 += calc.h150;
+          sumH200 += calc.h200;
+          sumP100 += calc.pay100;
+          sumP150 += calc.pay150;
+          sumP200 += calc.pay200;
+          totalGross += calc.gross;
+          totalTax += calc.tax;
+          totalNet += calc.net;
+
+          const tr = document.createElement('tr');
+
+          const tdDate = document.createElement('td');
+          tdDate.className = 'num';
+          tdDate.textContent = shift.date;
+
+          const tdType = document.createElement('td');
+          const badge = document.createElement('span');
+          const info = dayTypeBadgeInfo(shift.dayType);
+          badge.className = `badge ${info.cls}`;
+          badge.textContent = info.label;
+          tdType.append(badge);
+
+          const tdNote = document.createElement('td');
+          tdNote.className = 'note-cell';
+          tdNote.textContent = shift.note || '—';
+          tdNote.title = shift.note || '';
+
+          const tdDur = document.createElement('td');
+          tdDur.className = 'text-right num';
+          tdDur.textContent = formatDuration(totalMins);
+          if (shift.clockIn && shift.clockOut) {
+            const meta = document.createElement('span');
+            meta.className = 'time-meta';
+            const brkText = shift.breakMinutes > 0 ? ` (−${shift.breakMinutes}m unpaid)` : '';
+            meta.textContent = `${shift.clockIn}–${shift.clockOut}${brkText}`;
+            tdDur.append(meta);
+          } else if (shift.breakMinutes > 0) {
+            const meta = document.createElement('span');
+            meta.className = 'time-meta';
+            meta.textContent = `${shift.breakMinutes}m unpaid break`;
+            tdDur.append(meta);
+          }
+
+          const tdSplit = document.createElement('td');
+          tdSplit.className = 'split-cell';
+          tdSplit.textContent = `${formatDecHours(calc.h100)} / ${formatDecHours(calc.h150)} / ${formatDecHours(calc.h200)}`;
+
+          const tdGross = document.createElement('td');
+          tdGross.className = 'text-right num';
+          tdGross.textContent = formatCurrency(calc.gross);
+
+          const tdNet = document.createElement('td');
+          tdNet.className = 'text-right num net-cell';
+          tdNet.textContent = formatCurrency(calc.net);
+
+          const tdAct = document.createElement('td');
+          tdAct.className = 'text-right';
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn-icon-del';
+          delBtn.textContent = 'Delete';
+          delBtn.setAttribute('aria-label', `Delete shift on ${shift.date}`);
+          delBtn.addEventListener('click', () => {
+            shifts = shifts.filter((s) => s.id !== shift.id);
+            saveAll();
+            renderSummaryAndTable();
+            showToast(`Removed shift on ${shift.date}.`);
+          });
+          tdAct.append(delBtn);
+
+          tr.append(tdDate, tdType, tdNote, tdDur, tdSplit, tdGross, tdNet, tdAct);
+          shiftTableBody.append(tr);
+        });
+
+        sumNet.textContent = formatCurrency(totalNet);
+        sumNetSub.textContent = `${visible.length} ${visible.length === 1 ? 'shift' : 'shifts'} in view`;
+
+        sumGross.textContent = formatCurrency(totalGross);
+        sumGrossBreakdown.textContent = `100%: ${formatCurrencyCompact(sumP100)} · 150%: ${formatCurrencyCompact(sumP150)} · 200%: ${formatCurrencyCompact(sumP200)}`;
+
+        sumTax.textContent = formatCurrency(totalTax);
+        sumTaxSub.textContent = `Rate: ${settings.taxPercent.toFixed(1)}%`;
+
+        sumTime.textContent = formatDuration(totalMinutes);
+        sumTimeBreakdown.textContent = `100%: ${formatDecHours(sumH100)} · 150%: ${formatDecHours(sumH150)} · 200%: ${formatDecHours(sumH200)}`;
+
+        logCountLabel.textContent = `${visible.length} ${visible.length === 1 ? 'shift' : 'shifts'}`;
+        clearAllBtn.disabled = shifts.length === 0;
+        tableWrap.hidden = visible.length === 0;
+        emptyLog.hidden = visible.length > 0;
+      }
+
+      // Modal helper
+      function openModal({ title, message, buttons }) {
+        modalTitle.textContent = title;
+        modalMessage.textContent = message;
+        modalActions.replaceChildren();
+        buttons.forEach(({ label, className, onClick }) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = className;
+          btn.textContent = label;
+          btn.addEventListener('click', () => {
+            confirmModal.close();
+            if (onClick) onClick();
+          });
+          modalActions.append(btn);
+        });
+        confirmModal.showModal();
+      }
+
+      // Settings listeners
+      function handleSettingsChange() {
+        settings.currency = currencySelect.value;
+        const rate = parseFloat(hourlyRateInput.value);
+        const tax = parseFloat(taxPercentInput.value);
+        settings.hourlyRate = Number.isFinite(rate) && rate >= 0 ? rate : 0;
+        settings.taxPercent = Number.isFinite(tax) ? Math.min(100, Math.max(0, tax)) : 0;
+        saveAll();
+        renderPreview();
+        renderSummaryAndTable();
+      }
+
+      currencySelect.addEventListener('change', handleSettingsChange);
+      hourlyRateInput.addEventListener('input', handleSettingsChange);
+      taxPercentInput.addEventListener('input', handleSettingsChange);
+
+      // Date -> Auto-detect day type
+      function syncDayTypeFromDate() {
+        const detected = detectDayType(shiftDateInput.value);
+        dayTypeSelect.value = detected;
+        const labelMap = { weekday: 'Weekday', saturday: 'Saturday', sunday: 'Sunday' };
+        detectedDayLabel.textContent = `Detected: ${labelMap[detected]}`;
+        renderPreview();
+      }
+
+      shiftDateInput.addEventListener('change', syncDayTypeFromDate);
+      dayTypeSelect.addEventListener('change', () => {
+        detectedDayLabel.textContent = 'Manual day type selected';
+        renderPreview();
+      });
+
+      // Clock in / out + break sync
+      function syncDurationFromClock() {
+        const cIn = clockInInput.value;
+        const cOut = clockOutInput.value;
+        const brk = parseInt(breakMinutesInput.value, 10) || 0;
+        if (!cIn || !cOut) {
+          durationError.textContent = 'Duration must be greater than 0 minutes (max 24h 0m).';
+          renderPreview();
+          return;
+        }
+        const clocked = calculateClockedMinutes(cIn, cOut, brk);
+        if (!clocked || clocked.workedMinutes <= 0) {
+          shiftHoursInput.value = '0';
+          shiftMinutesInput.value = '0';
+          durationError.textContent = 'Break duration cannot be equal to or longer than the clocked shift.';
+          durationError.classList.add('visible');
+          renderPreview();
+          return;
+        }
+        durationError.textContent = 'Duration must be greater than 0 minutes (max 24h 0m).';
+        shiftHoursInput.value = String(clocked.hours);
+        shiftMinutesInput.value = String(clocked.minutes);
+        renderPreview();
+      }
+
+      clockInInput.addEventListener('change', syncDurationFromClock);
+      clockOutInput.addEventListener('change', syncDurationFromClock);
+      breakMinutesInput.addEventListener('input', () => {
+        if (clockInInput.value && clockOutInput.value) syncDurationFromClock();
+      });
+
+      clearTimesBtn.addEventListener('click', () => {
+        clockInInput.value = '';
+        clockOutInput.value = '';
+        breakMinutesInput.value = '0';
+        durationError.textContent = 'Duration must be greater than 0 minutes (max 24h 0m).';
+        renderPreview();
+      });
+
+      document.querySelectorAll('.chip[data-break]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          breakMinutesInput.value = btn.dataset.break;
+          if (clockInInput.value && clockOutInput.value) syncDurationFromClock();
+        });
+      });
+
+      shiftHoursInput.addEventListener('input', () => {
+        clockInInput.value = '';
+        clockOutInput.value = '';
+        renderPreview();
+      });
+      shiftMinutesInput.addEventListener('input', () => {
+        clockInInput.value = '';
+        clockOutInput.value = '';
+        renderPreview();
+      });
+
+      // Quick duration buttons
+      document.querySelectorAll('.chip[data-hours]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          clockInInput.value = '';
+          clockOutInput.value = '';
+          shiftHoursInput.value = btn.dataset.hours;
+          shiftMinutesInput.value = '0';
+          renderPreview();
+        });
+      });
+
+      add30mBtn.addEventListener('click', () => {
+        clockInInput.value = '';
+        clockOutInput.value = '';
+        let h = parseInt(shiftHoursInput.value, 10) || 0;
+        let m = (parseInt(shiftMinutesInput.value, 10) || 0) + 30;
+        if (m >= 60) {
+          h += Math.floor(m / 60);
+          m = m % 60;
+        }
+        if (h >= 24) {
+          h = 24;
+          m = 0;
+        }
+        shiftHoursInput.value = String(h);
+        shiftMinutesInput.value = String(m);
+        renderPreview();
+      });
+
+      // Add shift
+      shiftForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const { valid, hours, minutes, dayType } = getPreviewInput();
+        if (!valid || !/^\d{4}-\d{2}-\d{2}$/.test(shiftDateInput.value)) {
+          durationError.classList.add('visible');
+          showToast('Enter a valid date and duration above 0 minutes.', true);
+          return;
+        }
+
+        const shift = normalizeShift({
+          id: createId(),
+          date: shiftDateInput.value,
+          dayType,
+          hours,
+          minutes,
+          clockIn: clockInInput.value,
+          clockOut: clockOutInput.value,
+          breakMinutes: parseInt(breakMinutesInput.value, 10) || 0,
+          note: shiftNoteInput.value.trim(),
+        });
+
+        shifts.push(shift);
+        saveAll();
+        shiftNoteInput.value = '';
+        renderSummaryAndTable();
+        showToast(`Logged ${formatDuration(shift.totalMinutes)} shift on ${shift.date}.`);
+      });
+
+      monthFilter.addEventListener('change', () => {
+        activeMonth = monthFilter.value;
+        renderSummaryAndTable();
+      });
+
+      // Copy Period Summary
+      copyPeriodSummaryBtn.addEventListener('click', async () => {
+        const visible = getFilteredShifts();
+        if (visible.length === 0) {
+          showToast('No shifts in the current view to copy.', true);
+          return;
+        }
+        const periodLabel = activeMonth === 'all' ? 'All shifts' : formatMonthLabel(activeMonth);
+        const text = [
+          `Finnish Overtime Summary (${periodLabel} · ${visible.length} shifts)`,
+          `Net pay: ${sumNet.textContent} | Gross pay: ${sumGross.textContent} | Tax (${settings.taxPercent}%): ${sumTax.textContent}`,
+          `Total time: ${sumTime.textContent} (${sumTimeBreakdown.textContent})`,
+        ].join('\n');
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('Summary copied to clipboard.');
+        } catch {
+          showToast('Could not copy summary to clipboard.', true);
+        }
+      });
+
+      // Clear All
+      clearAllBtn.addEventListener('click', () => {
+        if (shifts.length === 0) return;
+        openModal({
+          title: 'Clear all logged shifts?',
+          message: `This will permanently delete all ${shifts.length} logged shifts from local storage. Export a JSON backup first if you want to keep a copy.`,
+          buttons: [
+            { label: 'Cancel', className: 'btn-secondary' },
+            {
+              label: 'Delete all shifts',
+              className: 'btn-danger',
+              onClick: () => {
+                shifts = [];
+                activeMonth = 'all';
+                saveAll();
+                renderSummaryAndTable();
+                showToast('All shifts cleared.');
+              },
+            },
+          ],
+        });
+      });
+
+      // Download helper
+      function downloadFile(content, filename, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      // JSON Export
+      exportJsonBtn.addEventListener('click', () => {
+        const payload = {
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          settings,
+          shifts,
+        };
+        downloadFile(
+          JSON.stringify(payload, null, 2),
+          `finnish-overtime-backup-${getTodayISO()}.json`,
+          'application/json'
+        );
+        showToast('JSON backup downloaded.');
+      });
+
+      // JSON Import
+      importJsonBtn.addEventListener('click', () => {
+        importFileInput.value = '';
+        importFileInput.click();
+      });
+
+      importFileInput.addEventListener('change', async () => {
+        const file = importFileInput.files?.[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const data = JSON.parse(text);
+          if (!data || typeof data !== 'object' || !Array.isArray(data.shifts)) {
+            throw new Error('Missing shifts array.');
+          }
+          const validShifts = data.shifts.filter(isValidShiftRecord).map(normalizeShift);
+          if (validShifts.length === 0 && data.shifts.length > 0) {
+            throw new Error('No valid shift entries found in file.');
+          }
+
+          const applySettings = () => {
+            if (data.settings && typeof data.settings === 'object') {
+              if (['€', '$', '£'].includes(data.settings.currency)) settings.currency = data.settings.currency;
+              if (Number.isFinite(Number(data.settings.hourlyRate))) settings.hourlyRate = Math.max(0, Number(data.settings.hourlyRate));
+              if (Number.isFinite(Number(data.settings.taxPercent))) settings.taxPercent = Math.min(100, Math.max(0, Number(data.settings.taxPercent)));
+              syncSettingsInputs();
+            }
+          };
+
+          if (shifts.length === 0) {
+            applySettings();
+            shifts = validShifts;
+            saveAll();
+            renderPreview();
+            renderSummaryAndTable();
+            showToast(`Imported ${validShifts.length} shifts.`);
+            return;
+          }
+
+          openModal({
+            title: 'Import JSON backup',
+            message: `Found ${validShifts.length} valid shifts. Do you want to merge them with your existing ${shifts.length} shifts, or replace everything?`,
+            buttons: [
+              { label: 'Cancel', className: 'btn-secondary' },
+              {
+                label: 'Merge',
+                className: 'btn-secondary',
+                onClick: () => {
+                  const existingIds = new Set(shifts.map((s) => s.id));
+                  const added = validShifts.filter((s) => !existingIds.has(s.id));
+                  shifts = [...shifts, ...added];
+                  applySettings();
+                  saveAll();
+                  renderPreview();
+                  renderSummaryAndTable();
+                  showToast(`Merged ${added.length} new shifts.`);
+                },
+              },
+              {
+                label: 'Replace all',
+                className: 'btn-danger',
+                onClick: () => {
+                  shifts = validShifts;
+                  activeMonth = 'all';
+                  applySettings();
+                  saveAll();
+                  renderPreview();
+                  renderSummaryAndTable();
+                  showToast(`Replaced log with ${validShifts.length} shifts.`);
+                },
+              },
+            ],
+          });
+        } catch (err) {
+          showToast(`Import failed: ${err.message}`, true);
+        }
+      });
+
+      // CSV Export
+      function csvEscape(value) {
+        const str = String(value ?? '');
+        if (/[",\n\r]/.test(str)) {
+          return `"${str.replace(/"/g, '""')}"`;
+        }
+        return str;
+      }
+
+      exportCsvBtn.addEventListener('click', () => {
+        const visible = getFilteredShifts();
+        if (visible.length === 0) {
+          showToast('No shifts in the current view to export.', true);
+          return;
+        }
+
+        const headers = [
+          'Date',
+          'Day Type',
+          'Clock In',
+          'Clock Out',
+          'Break (min)',
+          'Note',
+          'Duration',
+          'Total Decimal Hours',
+          'Hours 100%',
+          'Hours 150%',
+          'Hours 200%',
+          `Gross Pay (${settings.currency})`,
+          `Tax (${settings.currency})`,
+          `Net Pay (${settings.currency})`,
+        ];
+
+        let totMins = 0, totBreak = 0, totH100 = 0, totH150 = 0, totH200 = 0, totGross = 0, totTax = 0, totNet = 0;
+
+        const rows = visible.map((s) => {
+          const mins = s.hours * 60 + s.minutes;
+          const dec = mins / 60;
+          const c = calculateFinnishShift(dec, s.dayType, settings.hourlyRate, settings.taxPercent);
+          totMins += mins;
+          totBreak += s.breakMinutes || 0;
+          totH100 += c.h100;
+          totH150 += c.h150;
+          totH200 += c.h200;
+          totGross += c.gross;
+          totTax += c.tax;
+          totNet += c.net;
+          return [
+            s.date,
+            s.dayType,
+            s.clockIn || '',
+            s.clockOut || '',
+            s.breakMinutes || 0,
+            s.note,
+            formatDuration(mins),
+            dec.toFixed(2),
+            c.h100.toFixed(2),
+            c.h150.toFixed(2),
+            c.h200.toFixed(2),
+            c.gross.toFixed(2),
+            c.tax.toFixed(2),
+            c.net.toFixed(2),
+          ];
+        });
+
+        rows.push([
+          'TOTALS',
+          `${visible.length} shifts`,
+          '',
+          '',
+          totBreak,
+          '',
+          formatDuration(totMins),
+          (totMins / 60).toFixed(2),
+          totH100.toFixed(2),
+          totH150.toFixed(2),
+          totH200.toFixed(2),
+          totGross.toFixed(2),
+          totTax.toFixed(2),
+          totNet.toFixed(2),
+        ]);
+
+        const csv = [headers, ...rows].map((row) => row.map(csvEscape).join(',')).join('\n');
+        const suffix = activeMonth === 'all' ? 'all' : activeMonth;
+        downloadFile(csv, `finnish-overtime-${suffix}.csv`, 'text/csv;charset=utf-8');
+        showToast(`Exported ${visible.length} shifts to CSV.`);
+      });
+
+      function syncSettingsInputs() {
+        currencySelect.value = settings.currency;
+        hourlyRateInput.value = String(settings.hourlyRate);
+        taxPercentInput.value = String(settings.taxPercent);
+      }
+
+      // Initialize
+      syncSettingsInputs();
+      shiftDateInput.value = getTodayISO();
+      syncDayTypeFromDate();
+      renderSummaryAndTable();
+    })();
+  </script>
+</body>
+</html>
